@@ -1,11 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { EstadoPedido } from '../../types.js';
+import type { EstadoPedido } from '../../../types.js';
 import {
   cambiarEstadoPedido,
   crearPedido,
   obtenerPedidoPorId,
   type CrearPedidoInput,
-} from './pedido.service.js';
+} from '../services/pedido.service.js';
 
 /**
  * Controlador para `POST /api/pedidos`.

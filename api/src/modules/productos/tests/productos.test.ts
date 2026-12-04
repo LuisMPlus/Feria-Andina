@@ -1,9 +1,9 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { app } from '../../app.js';
-import { pool } from '../../config/db.js';
+import { app } from '../../../app.js';
+import { pool } from '../../../config/db.js';
 
-vi.mock('../../config/db.js', () => ({
+vi.mock('../../../config/db.js', () => ({
   pool: {
     query: vi.fn(),
   },

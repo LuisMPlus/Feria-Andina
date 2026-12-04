@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularDescuento } from './descuentos.js';
+import { calcularDescuento } from '../services/descuentos.js';
 
 describe('calcularDescuento', () => {
   it('aplica 0 % para el límite mínimo válido (1 unidad) y 9 unidades', () => {

@@ -1,8 +1,8 @@
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import { errorHandler } from './middlewares/errorHandler.js';
-import { pedidoRouter } from './modules/pedidos/pedido.routes.js';
-import { productosRouter } from './modules/productos/productos.routes.js';
+import { pedidoRouter } from './modules/pedidos/routes/pedido.routes.js';
+import { productosRouter } from './modules/productos/routes/productos.routes.js';
 
 export const app = express();
 
