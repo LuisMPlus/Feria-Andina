@@ -4,11 +4,13 @@ import {
   MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO,
 } from '../helpers/pedido.helper.js';
 import type { ItemParaInsertar } from '../models/itemPedido.model.js';
+import { calcularDescuento } from '../services/descuento.service.js';
 import type { CrearItemPedidoInput } from '../services/pedido.service.js';
 
 /**
  * Valida que los productos existan, estén activos, pertenezcan a la misma cooperativa
- * y tengan stock suficiente; además calcula el total del pedido redondeado a 2 decimales.
+ * y tengan stock suficiente; además calcula el descuento mayorista y el total
+ * del pedido redondeado a 2 decimales.
  */
 export function prepararItemsYTotal(
   items: readonly CrearItemPedidoInput[],
@@ -37,14 +39,14 @@ export function prepararItemsYTotal(
     }
 
     const precioUnitario = Number(producto.precio);
-    const descuento = item.descuento ?? 0;
+    const descuento = calcularDescuento(item.cantidad);
     total += precioUnitario * item.cantidad * (1 - descuento);
 
     itemsParaInsertar.push({
       productoId: item.productoId,
       cantidad: item.cantidad,
       precioUnitario,
-      descuento: item.descuento ?? null,
+      descuento: descuento > 0 ? descuento : null,
     });
   }
 

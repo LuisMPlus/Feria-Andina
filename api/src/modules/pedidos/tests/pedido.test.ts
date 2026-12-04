@@ -114,22 +114,76 @@ describe('API /api/pedidos', () => {
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
           compradorEmail: 'ana@ejemplo.com',
-          items: [{ productoId: PROD_ID, cantidad: 2, descuento: 0.1 }],
+          items: [{ productoId: PROD_ID, cantidad: 2, descuento: 0.9 }],
         }),
       });
 
       expect(res.status).toBe(201);
       const body = (await res.json()) as { id: string; total: number };
       expect(body.id).toBe(PEDIDO_ID);
-      expect(body.total).toBe(1800);
       expect(pedidoModel.insertarPedidoCabecera).toHaveBeenCalledWith(
         expect.anything(),
-        expect.objectContaining({ total: 1800 })
+        expect.objectContaining({ total: 2000 })
       );
       expect(productoModel.descontarStockProducto).toHaveBeenCalledWith(
         expect.anything(),
         PROD_ID,
         2
+      );
+    });
+
+    it('aplica descuento mayorista del 10 % en el servidor desde 10 unidades', async () => {
+      vi.mocked(cooperativaModel.buscarCooperativaActiva).mockResolvedValueOnce({
+        id: COOP_ID,
+        activa: true,
+      });
+      vi.mocked(productoModel.buscarProductosParaPedido).mockResolvedValueOnce([
+        {
+          id: PROD_ID,
+          cooperativaId: COOP_ID,
+          precio: '1000',
+          stock: 15,
+          activo: true,
+          fechaEliminacion: null,
+        },
+      ]);
+      vi.mocked(pedidoModel.insertarPedidoCabecera).mockResolvedValueOnce({
+        ...cabeceraEjemplo,
+        total: 9000,
+      });
+      vi.mocked(itemPedidoModel.insertarItemsPedido).mockResolvedValueOnce([
+        { ...itemEjemplo, cantidad: 10, descuento: 0.1 },
+      ]);
+      vi.mocked(productoModel.descontarStockProducto).mockResolvedValue();
+
+      const res = await fetch(`${baseUrl}/api/pedidos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cooperativaId: COOP_ID,
+          compradorNombre: 'Ana Pérez',
+          compradorEmail: 'ana@ejemplo.com',
+          items: [{ productoId: PROD_ID, cantidad: 10 }],
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      expect(pedidoModel.insertarPedidoCabecera).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ total: 9000 })
+      );
+      expect(itemPedidoModel.insertarItemsPedido).toHaveBeenCalledWith(
+        expect.anything(),
+        PEDIDO_ID,
+        COOP_ID,
+        [
+          {
+            productoId: PROD_ID,
+            cantidad: 10,
+            precioUnitario: 1000,
+            descuento: 0.1,
+          },
+        ]
       );
     });
 
