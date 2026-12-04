@@ -51,3 +51,14 @@ CREATE TABLE IF NOT EXISTS items_pedido (
   FOREIGN KEY (producto_id, cooperativa_id) REFERENCES productos(id, cooperativa_id) ON DELETE RESTRICT,
   UNIQUE (pedido_id, producto_id)
 );
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre VARCHAR(150) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  rol VARCHAR(20) NOT NULL DEFAULT 'comprador'
+    CHECK (rol IN ('comprador', 'cooperativa', 'admin')),
+  cooperativa_id UUID REFERENCES cooperativas(id) ON DELETE SET NULL,
+  fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

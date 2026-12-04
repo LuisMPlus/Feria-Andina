@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { crearRateLimiter } from './middlewares/rateLimiter.js';
+import { authRouter } from './modules/auth/routes/auth.routes.js';
 import { pedidoRouter } from './modules/pedidos/routes/pedido.routes.js';
 import { productosRouter } from './modules/productos/routes/productos.routes.js';
 
@@ -19,6 +20,7 @@ const rateLimitPedidos = crearRateLimiter({
   maximo: 60,
 });
 
+app.use('/api/auth', rateLimitPedidos, authRouter);
 app.use('/api/pedidos', rateLimitPedidos, pedidoRouter);
 app.use('/api/productos', productosRouter);
 
