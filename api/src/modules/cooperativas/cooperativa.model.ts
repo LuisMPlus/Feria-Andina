@@ -10,9 +10,9 @@ interface CooperativaRow {
   telefono: string | null;
   ubicacion: string;
   activa: boolean;
-  fecha_creacion: Date;
-  fecha_modificacion: Date;
-  fecha_eliminacion: Date | null;
+  fechaCreacion: Date;
+  fechaModificacion: Date;
+  fechaEliminacion: Date | null;
 }
 
 export interface CooperativaBasicaRow {
@@ -29,10 +29,10 @@ function mapearCooperativa(row: CooperativaRow): Cooperativa {
     ...(row.telefono !== null ? { telefono: row.telefono } : {}),
     ubicacion: row.ubicacion,
     activa: row.activa,
-    fechaCreacion: row.fecha_creacion,
-    fechaModificacion: row.fecha_modificacion,
-    ...(row.fecha_eliminacion !== null
-      ? { fechaEliminacion: row.fecha_eliminacion }
+    fechaCreacion: row.fechaCreacion,
+    fechaModificacion: row.fechaModificacion,
+    ...(row.fechaEliminacion !== null
+      ? { fechaEliminacion: row.fechaEliminacion }
       : {}),
   };
 }
@@ -61,7 +61,9 @@ export async function buscarCooperativaPorId(
 ): Promise<Cooperativa | null> {
   const { rows } = await pool.query<CooperativaRow>(
     `SELECT id, nombre, cuit, email, telefono, ubicacion, activa,
-            fecha_creacion, fecha_modificacion, fecha_eliminacion
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion",
+            fecha_eliminacion AS "fechaEliminacion"
      FROM cooperativas
      WHERE id = $1 AND fecha_eliminacion IS NULL`,
     [id]

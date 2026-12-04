@@ -9,8 +9,8 @@ interface PedidoRow {
   comprador_email: string;
   estado: EstadoPedido;
   total: string | number;
-  fecha_creacion: Date;
-  fecha_modificacion: Date;
+  fechaCreacion: Date;
+  fechaModificacion: Date;
 }
 
 export interface NuevoPedidoCabeceraDB {
@@ -32,8 +32,8 @@ export function mapearPedido(
     estado: row.estado,
     total: Number(row.total),
     items,
-    fechaCreacion: row.fecha_creacion,
-    fechaModificacion: row.fecha_modificacion,
+    fechaCreacion: row.fechaCreacion,
+    fechaModificacion: row.fechaModificacion,
   };
 }
 
@@ -61,7 +61,9 @@ export async function insertarPedidoCabecera(
   const { rows } = await client.query<PedidoRow>(
     `INSERT INTO pedidos (cooperativa_id, comprador_nombre, comprador_email, estado, total)
      VALUES ($1, $2, $3, 'pendiente', $4)
-     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion`,
+     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+               fecha_creacion AS "fechaCreacion",
+               fecha_modificacion AS "fechaModificacion"`,
     [
       datos.cooperativaId,
       datos.compradorNombre,
@@ -76,7 +78,9 @@ export async function buscarPedidoCabeceraPorId(
   id: string
 ): Promise<PedidoRow | null> {
   const { rows } = await pool.query<PedidoRow>(
-    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion
+    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion"
      FROM pedidos
      WHERE id = $1`,
     [id]
@@ -92,7 +96,9 @@ export async function actualizarEstadoPedidoEnDB(
     `UPDATE pedidos
      SET estado = $1, fecha_modificacion = NOW()
      WHERE id = $2
-     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion`,
+     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+               fecha_creacion AS "fechaCreacion",
+               fecha_modificacion AS "fechaModificacion"`,
     [estado, id]
   );
   return rows[0] ?? null;

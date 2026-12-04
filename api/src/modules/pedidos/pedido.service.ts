@@ -72,7 +72,7 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
 
     for (const item of datos.items) {
       const producto = productoPorId.get(item.productoId);
-      if (!producto || !producto.activo || producto.fecha_eliminacion !== null) {
+      if (!producto || !producto.activo || producto.fechaEliminacion !== null) {
         throw new ErrorReglaNegocio(
           'Cooperativa o producto no encontrado',
           404

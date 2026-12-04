@@ -60,8 +60,8 @@ const cabeceraEjemplo = {
   comprador_email: 'ana@ejemplo.com',
   estado: 'pendiente' as EstadoPedido,
   total: 1800,
-  fecha_creacion: new Date('2026-12-04T12:00:00Z'),
-  fecha_modificacion: new Date('2026-12-04T12:00:00Z'),
+  fechaCreacion: new Date('2026-12-04T12:00:00Z'),
+  fechaModificacion: new Date('2026-12-04T12:00:00Z'),
 };
 
 describe('API /api/pedidos', () => {
@@ -95,7 +95,7 @@ describe('API /api/pedidos', () => {
           precio: '1000',
           stock: 5,
           activo: true,
-          fecha_eliminacion: null,
+          fechaEliminacion: null,
         },
       ]);
       vi.mocked(pedidoModel.insertarPedidoCabecera).mockResolvedValueOnce(
@@ -162,7 +162,7 @@ describe('API /api/pedidos', () => {
           precio: '1000',
           stock: 5,
           activo: true,
-          fecha_eliminacion: null,
+          fechaEliminacion: null,
         },
       ]);
 
@@ -217,7 +217,7 @@ describe('API /api/pedidos', () => {
           precio: '1000',
           stock: 1,
           activo: true,
-          fecha_eliminacion: null,
+          fechaEliminacion: null,
         },
       ]);
 

@@ -10,9 +10,9 @@ interface ProductoRow {
   precio: string | number;
   stock: number;
   activo: boolean;
-  fecha_creacion: Date;
-  fecha_modificacion: Date;
-  fecha_eliminacion: Date | null;
+  fechaCreacion: Date;
+  fechaModificacion: Date;
+  fechaEliminacion: Date | null;
 }
 
 export interface ProductoParaPedidoRow {
@@ -21,7 +21,7 @@ export interface ProductoParaPedidoRow {
   precio: string | number;
   stock: number;
   activo: boolean;
-  fecha_eliminacion: Date | null;
+  fechaEliminacion: Date | null;
 }
 
 function mapearProducto(row: ProductoRow): Producto {
@@ -33,10 +33,10 @@ function mapearProducto(row: ProductoRow): Producto {
     precio: Number(row.precio),
     stock: row.stock,
     activo: row.activo,
-    fechaCreacion: row.fecha_creacion,
-    fechaModificacion: row.fecha_modificacion,
-    ...(row.fecha_eliminacion !== null
-      ? { fechaEliminacion: row.fecha_eliminacion }
+    fechaCreacion: row.fechaCreacion,
+    fechaModificacion: row.fechaModificacion,
+    ...(row.fechaEliminacion !== null
+      ? { fechaEliminacion: row.fechaEliminacion }
       : {}),
   };
 }
@@ -49,7 +49,8 @@ export async function buscarProductosParaPedido(
   productoIds: readonly string[]
 ): Promise<ProductoParaPedidoRow[]> {
   const { rows } = await client.query<ProductoParaPedidoRow>(
-    `SELECT id, cooperativa_id, precio, stock, activo, fecha_eliminacion
+    `SELECT id, cooperativa_id, precio, stock, activo,
+            fecha_eliminacion AS "fechaEliminacion"
      FROM productos
      WHERE id = ANY($1::uuid[])
      FOR UPDATE`,
@@ -82,7 +83,9 @@ export async function buscarProductoPorId(
 ): Promise<Producto | null> {
   const { rows } = await pool.query<ProductoRow>(
     `SELECT id, cooperativa_id, nombre, descripcion, precio, stock, activo,
-            fecha_creacion, fecha_modificacion, fecha_eliminacion
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion",
+            fecha_eliminacion AS "fechaEliminacion"
      FROM productos
      WHERE id = $1 AND fecha_eliminacion IS NULL`,
     [id]
