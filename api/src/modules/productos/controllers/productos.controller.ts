@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import {
   LIMITE_MAXIMO_POR_PAGINA,
   listarProductosPorCooperativa,
-} from '../services/productos.servicio.js';
+} from '../services/productos.service.js';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

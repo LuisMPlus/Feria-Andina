@@ -13,7 +13,7 @@
 - TypeScript estricto: no usar `any`. 
 - Nombres del dominio en español: producto, pedido, cooperativa. 
 - Commits con Conventional Commits (feat:, fix:, docs:, test:).
-- Modelo MVC
+- Estructura modular con MVC interno
 
 ## No hacer 
 - No agregar dependencias nuevas sin avisar. 
