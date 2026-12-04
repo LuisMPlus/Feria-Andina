@@ -8,11 +8,11 @@
 - **Diferencias que encontró la comparación:** al comparar `docs/openapi.yaml` con las rutas reales de `api/src/app.ts`, las rutas montadas llevan el prefijo `/api` (`/api/productos`, `/api/pedidos`, `/api/auth`), los endpoints de pedidos devuelven también `401`, `403` y `429` (por JWT, control de propiedad y *rate limiting*), y el registro/login de usuarios se agregó bajo `/api/auth/registro` y `/api/auth/login`. Todo quedó alineado en `docs/openapi.yaml`.
 
 ## PR y versión
-- **PR:** *[Agregar link al PR una vez abierto en GitHub]*
+- **PR:** https://github.com/LuisMPlus/Feria-Andina/pull/3
 - **Versión nueva y por qué (SemVer):** `1.1.0` — corresponde a un incremento **MINOR** porque agrega nuevas funcionalidades retrocompatibles (catálogo `/api/productos`, módulo de pedidos, autenticación JWT, carrito y formularios en `web/`) sin romper contratos existentes de la `1.0.0`.
 
 ## Pipeline
-- **Corrida en rojo:** *[Agregar link a la corrida fallida en GitHub Actions]* · qué test rompí: *[indicar el test roto intencionalmente]*
+- **Corrida en rojo:** https://github.com/LuisMPlus/Feria-Andina/actions/runs/47442600571/job/145423909440?pr=3 · qué test rompí: en `api/src/modules/pedidos/tests/descuentos.test.ts` cambié `expect(calcularDescuento(10)).toBe(0.1)` por `0.2`.
 - **Corrida en verde:** *[Agregar link a la corrida exitosa en GitHub Actions]*
 
 ## Automatizaciones
