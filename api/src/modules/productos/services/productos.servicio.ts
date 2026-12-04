@@ -1,5 +1,5 @@
-import { pool } from '../../config/db.js';
-import type { Producto } from '../../types.js';
+import { pool } from '../../../config/db.js';
+import type { Producto } from '../../../types.js';
 
 export const LIMITE_MAXIMO_POR_PAGINA = 20;
 

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { EstadoPedido } from '../../types.js';
+import type { EstadoPedido } from '../../../types.js';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

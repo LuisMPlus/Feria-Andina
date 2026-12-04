@@ -2,29 +2,30 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { app } from '../../app.js';
-import type { EstadoPedido, ItemPedido } from '../../types.js';
-import * as cooperativaModel from '../cooperativas/cooperativa.model.js';
-import * as productoModel from '../productos/producto.model.js';
-import * as itemPedidoModel from './itemPedido.model.js';
-import * as pedidoModel from './pedido.model.js';
+import { app } from '../../../app.js';
+import type { EstadoPedido, ItemPedido } from '../../../types.js';
+import * as cooperativaModel from '../../cooperativas/models/cooperativa.model.js';
+import * as productoModel from '../../productos/models/producto.model.js';
+import * as itemPedidoModel from '../models/itemPedido.model.js';
+import * as pedidoModel from '../models/pedido.model.js';
 
-vi.mock('../cooperativas/cooperativa.model.js', () => ({
+vi.mock('../../cooperativas/models/cooperativa.model.js', () => ({
   buscarCooperativaActiva: vi.fn(),
 }));
 
-vi.mock('../productos/producto.model.js', () => ({
+vi.mock('../../productos/models/producto.model.js', () => ({
   buscarProductosParaPedido: vi.fn(),
   descontarStockProducto: vi.fn(),
 }));
 
-vi.mock('./itemPedido.model.js', () => ({
+vi.mock('../models/itemPedido.model.js', () => ({
   insertarItemsPedido: vi.fn(),
   buscarItemsPorPedidoId: vi.fn(),
 }));
 
-vi.mock('./pedido.model.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./pedido.model.js')>();
+vi.mock('../models/pedido.model.js', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../models/pedido.model.js')>();
   return {
     ...actual,
     ejecutarEnTransaccion: vi.fn(),

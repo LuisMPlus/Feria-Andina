@@ -1,9 +1,9 @@
 import type { Pedido } from '../../../types.js';
-import { buscarItemsPorPedidoId } from '../itemPedido.model.js';
+import { buscarItemsPorPedidoId } from '../models/itemPedido.model.js';
 import {
   buscarPedidoCabeceraPorId,
   mapearPedido,
-} from '../pedido.model.js';
+} from '../models/pedido.model.js';
 
 export const MENSAJE_PEDIDO_NO_ENCONTRADO = 'Pedido no encontrado';
 export const MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO =

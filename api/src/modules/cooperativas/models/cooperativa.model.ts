@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
-import { pool } from '../../config/db.js';
-import type { Cooperativa } from '../../types.js';
+import { pool } from '../../../config/db.js';
+import type { Cooperativa } from '../../../types.js';
 
 interface CooperativaRow {
   id: string;

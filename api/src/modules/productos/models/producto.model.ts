@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
-import { pool } from '../../config/db.js';
-import type { Producto } from '../../types.js';
+import { pool } from '../../../config/db.js';
+import type { Producto } from '../../../types.js';
 
 interface ProductoRow {
   id: string;

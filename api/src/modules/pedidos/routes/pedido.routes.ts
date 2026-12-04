@@ -3,12 +3,12 @@ import {
   getPedidoPorId,
   patchEstadoPedido,
   postPedido,
-} from './pedido.controller.js';
+} from '../controllers/pedido.controller.js';
 import {
   validarCrearPedidoBody,
   validarEstadoPedidoBody,
   validarIdPedidoParam,
-} from './pedido.validation.js';
+} from '../validators/pedido.validation.js';
 
 export const pedidoRouter = Router();
 
