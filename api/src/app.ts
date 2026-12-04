@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { crearRateLimiter } from './middlewares/rateLimiter.js';
 import { pedidoRouter } from './modules/pedidos/routes/pedido.routes.js';
 import { productosRouter } from './modules/productos/routes/productos.routes.js';
 
@@ -13,7 +14,12 @@ app.get('/health', (_req: Request, res: Response) => {
   res.json({ ok: true });
 });
 
-app.use('/api/pedidos', pedidoRouter);
+const rateLimitPedidos = crearRateLimiter({
+  ventanaMs: 60_000,
+  maximo: 60,
+});
+
+app.use('/api/pedidos', rateLimitPedidos, pedidoRouter);
 app.use('/api/productos', productosRouter);
 
 app.use(errorHandler);

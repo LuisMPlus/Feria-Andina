@@ -76,6 +76,22 @@ export async function descontarStockProducto(
 }
 
 /**
+ * Restaura el stock de un producto dentro de la transacción al cancelar un pedido.
+ */
+export async function restaurarStockProducto(
+  client: PoolClient,
+  productoId: string,
+  cantidad: number
+): Promise<void> {
+  await client.query(
+    `UPDATE productos
+     SET stock = stock + $1, fecha_modificacion = NOW()
+     WHERE id = $2`,
+    [cantidad, productoId]
+  );
+}
+
+/**
  * Obtiene un producto no eliminado por su UUID.
  */
 export async function buscarProductoPorId(

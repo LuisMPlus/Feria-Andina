@@ -88,11 +88,28 @@ export async function buscarPedidoCabeceraPorId(
   return rows[0] ?? null;
 }
 
+export async function buscarPedidoCabeceraParaActualizar(
+  client: PoolClient,
+  id: string
+): Promise<PedidoRow | null> {
+  const { rows } = await client.query<PedidoRow>(
+    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion"
+     FROM pedidos
+     WHERE id = $1
+     FOR UPDATE`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
 export async function actualizarEstadoPedidoEnDB(
+  client: PoolClient,
   id: string,
   estado: EstadoPedido
 ): Promise<PedidoRow | null> {
-  const { rows } = await pool.query<PedidoRow>(
+  const { rows } = await client.query<PedidoRow>(
     `UPDATE pedidos
      SET estado = $1, fecha_modificacion = NOW()
      WHERE id = $2
