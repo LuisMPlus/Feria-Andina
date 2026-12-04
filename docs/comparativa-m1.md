@@ -8,8 +8,8 @@
 | Criterio | Herramienta A | Herramienta B |
 |---|---|---|
 | Tiempo hasta una versión aceptable | 2 minutos | 3 minutos |
-| Correcciones necesarias | Corrección de documentación con JSDoc ![JSDoc](correccion-JSDoc.png)| Implementación de JSDoc y que el parámetro de lista sea readonly ![JSDoc y readonly](JSDoc-readonly.png)|
-| Tests (¿pasan? ¿cubren casos borde?) | Creó los 3 tests en Vitest (carrito vacío, producto con descuento y redondeo, cantidad negativa). No cubren casos bordes ![antigravity tests](antigravity-tests.png)| Se crearon y pasaron los 3 tests. Tampoco cubre casos borde ![github copilot tests](github-copilot-tests.png)|
+| Correcciones necesarias | Corrección de documentación con JSDoc ![JSDoc](imagenes/correccion-JSDoc.png)| Implementación de JSDoc y que el parámetro de lista sea readonly ![JSDoc y readonly](imagenes/JSDoc-readonly.png)|
+| Tests (¿pasan? ¿cubren casos borde?) | Creó los 3 tests en Vitest (carrito vacío, producto con descuento y redondeo, cantidad negativa). No cubren casos bordes ![antigravity tests](imagenes/antigravity-tests.png)| Se crearon y pasaron los 3 tests. Tampoco cubre casos borde ![github copilot tests](imagenes/github-copilot-tests.png)|
 | Fidelidad a AGENTS.md | Alta - usó typescript esctricto sin any y el commit sigue Conventional Commits | Cumple las mismas convenciones  |
 
 ## Qué acepté, qué corregí y por qué
