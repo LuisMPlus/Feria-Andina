@@ -1,5 +1,13 @@
 import { pool } from '../../../config/db.js';
+import type { UsuarioAutenticado } from '../../../middlewares/auth.js';
 import type { Producto } from '../../../types.js';
+import { ErrorReglaNegocio } from '../../pedidos/helpers/pedido.helper.js';
+import {
+  actualizarProductoEnDB,
+  crearProductoEnDB,
+  eliminarProductoEnDB,
+  type ActualizarProductoDB,
+} from '../models/producto.model.js';
 
 export const LIMITE_MAXIMO_POR_PAGINA = 20;
 
@@ -59,4 +67,89 @@ export async function listarProductosPorCooperativa(
     stock: row.stock,
     categoria: row.categoria,
   }));
+}
+
+export interface CrearProductoInput {
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  stock: number;
+  categoria?: string;
+  cooperativaId?: string;
+}
+
+function resolverCooperativaAutorizada(
+  usuario: UsuarioAutenticado,
+  cooperativaBody?: string
+): string {
+  if (usuario.rol === 'admin') {
+    if (!cooperativaBody) {
+      throw new ErrorReglaNegocio('cooperativaId es obligatorio', 400);
+    }
+    return cooperativaBody;
+  }
+  if (usuario.rol === 'cooperativa' && usuario.cooperativaId) {
+    return usuario.cooperativaId;
+  }
+  throw new ErrorReglaNegocio(
+    'Solo una cooperativa o admin puede gestionar productos',
+    403
+  );
+}
+
+/**
+ * Crea un producto en el catálogo de la cooperativa autenticada.
+ */
+export async function crearProducto(
+  datos: CrearProductoInput,
+  usuario: UsuarioAutenticado
+): Promise<Producto> {
+  const cooperativaId = resolverCooperativaAutorizada(
+    usuario,
+    datos.cooperativaId
+  );
+
+  return crearProductoEnDB({
+    cooperativaId,
+    nombre: datos.nombre.trim(),
+    ...(datos.descripcion ? { descripcion: datos.descripcion.trim() } : {}),
+    precio: datos.precio,
+    stock: datos.stock,
+    categoria: datos.categoria?.trim() || 'General',
+  });
+}
+
+/**
+ * Actualiza un producto existente verificando que pertenezca a la cooperativa del usuario.
+ */
+export async function actualizarProducto(
+  id: string,
+  datos: ActualizarProductoDB & { cooperativaId?: string },
+  usuario: UsuarioAutenticado
+): Promise<Producto> {
+  const cooperativaId = resolverCooperativaAutorizada(
+    usuario,
+    datos.cooperativaId
+  );
+
+  const actualizado = await actualizarProductoEnDB(id, cooperativaId, datos);
+  if (!actualizado) {
+    throw new ErrorReglaNegocio('Producto no encontrado', 404);
+  }
+  return actualizado;
+}
+
+/**
+ * Elimina (baja lógica) un producto verificando pertenencia a la cooperativa del usuario.
+ */
+export async function eliminarProducto(
+  id: string,
+  usuario: UsuarioAutenticado,
+  cooperativaBody?: string
+): Promise<void> {
+  const cooperativaId = resolverCooperativaAutorizada(usuario, cooperativaBody);
+  const eliminado = await eliminarProductoEnDB(id, cooperativaId);
+  if (!eliminado) {
+    throw new ErrorReglaNegocio('Producto no encontrado', 404);
+  }
 }

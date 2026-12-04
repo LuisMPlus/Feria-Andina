@@ -36,3 +36,17 @@ export async function enviarJson<TBody, TResp>(
   }
   return (await respuesta.json()) as TResp;
 }
+
+export async function eliminarJson(ruta: string, token: string): Promise<void> {
+  const respuesta = await fetch(`${API_BASE_URL}${ruta}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!respuesta.ok) {
+    const detalle = (await respuesta.json().catch(() => ({}))) as {
+      error?: string;
+    };
+    throw new Error(detalle.error ?? `Error HTTP ${respuesta.status}`);
+  }
+}

@@ -1,7 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
+import type { RequestAutenticado } from '../../../middlewares/auth.js';
 import {
+  actualizarProducto,
+  crearProducto,
+  eliminarProducto,
   LIMITE_MAXIMO_POR_PAGINA,
   listarProductosPorCooperativa,
+  type CrearProductoInput,
 } from '../services/productos.service.js';
 
 const UUID_REGEX =
@@ -73,6 +78,74 @@ export async function getProductos(
       limite
     );
     res.status(200).json(productos);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Controlador para `POST /api/productos`.
+ */
+export async function postProducto(
+  req: RequestAutenticado,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
+    const producto = await crearProducto(
+      req.body as CrearProductoInput,
+      req.usuario
+    );
+    res.status(201).json(producto);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Controlador para `PATCH /api/productos/:id`.
+ */
+export async function patchProducto(
+  req: RequestAutenticado & { params: { id: string } },
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
+    const body = req.body as Partial<CrearProductoInput> & { activo?: boolean };
+    const producto = await actualizarProducto(
+      req.params.id,
+      body,
+      req.usuario
+    );
+    res.status(200).json(producto);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Controlador para `DELETE /api/productos/:id`.
+ */
+export async function deleteProducto(
+  req: RequestAutenticado & { params: { id: string } },
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
+    await eliminarProducto(req.params.id, req.usuario);
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

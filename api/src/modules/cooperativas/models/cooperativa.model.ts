@@ -54,6 +54,22 @@ export async function buscarCooperativaActiva(
 }
 
 /**
+ * Lista todas las cooperativas activas y no eliminadas.
+ */
+export async function listarCooperativasActivas(): Promise<Cooperativa[]> {
+  const { rows } = await pool.query<CooperativaRow>(
+    `SELECT id, nombre, cuit, email, telefono, ubicacion, activa,
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion",
+            fecha_eliminacion AS "fechaEliminacion"
+     FROM cooperativas
+     WHERE activa = TRUE AND fecha_eliminacion IS NULL
+     ORDER BY nombre ASC`
+  );
+  return rows.map(mapearCooperativa);
+}
+
+/**
  * Obtiene una cooperativa completa por su UUID.
  */
 export async function buscarCooperativaPorId(

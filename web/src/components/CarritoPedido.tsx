@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Button, Chip, Divider } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Chip } from '@mui/material';
+import { enviarJson, obtenerJson } from '../services/api';
 import {
   actualizarCantidad,
   quitarItem,
   vaciarCarrito,
 } from '../store/carritoSlice';
+import { cargarCatalogo } from '../store/catalogoSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import type { EstadoPedido, ItemCarrito } from '../types';
+import type { EstadoPedido, Pedido } from '../types';
 import styles from './CarritoPedido.module.css';
 
 const formateadorPesos = new Intl.NumberFormat('es-AR', {
@@ -14,13 +16,6 @@ const formateadorPesos = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   minimumFractionDigits: 2,
 });
-
-interface PedidoSimulado {
-  id: string;
-  items: ItemCarrito[];
-  total: number;
-  estado: EstadoPedido;
-}
 
 const COLOR_POR_ESTADO: Record<
   EstadoPedido,
@@ -32,40 +27,94 @@ const COLOR_POR_ESTADO: Record<
   cancelado: 'error',
 };
 
+interface CrearPedidoPayload {
+  cooperativaId: string;
+  compradorNombre: string;
+  compradorEmail: string;
+  items: Array<{ productoId: string; cantidad: number }>;
+}
+
 /**
- * Sección para armar un pedido desde el carrito, simular la compra
- * y probar los cambios de estado del pedido.
+ * Sección para armar un pedido desde el carrito, confirmarlo contra la API
+ * y consultar el estado de los pedidos realizados.
  */
 export function CarritoPedido() {
   const dispatch = useAppDispatch();
   const { items, total } = useAppSelector((state) => state.carrito);
-  const [pedidoSimulado, setPedidoSimulado] =
-    useState<PedidoSimulado | null>(null);
+  const { usuario, token } = useAppSelector((state) => state.auth);
+  const [misPedidos, setMisPedidos] = useState<Pedido[]>([]);
+  const [errorPedido, setErrorPedido] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
-  const simularCompra = () => {
+  useEffect(() => {
+    if (!token) {
+      setMisPedidos([]);
+      return;
+    }
+    void obtenerJson<Pedido[]>('/pedidos', token)
+      .then((lista) => setMisPedidos(lista))
+      .catch(() => undefined);
+  }, [token]);
+
+  const confirmarPedido = async () => {
     if (items.length === 0) {
       return;
     }
+    if (!usuario || !token) {
+      setErrorPedido('Iniciá sesión para confirmar el pedido');
+      return;
+    }
 
-    setPedidoSimulado({
-      id: `SIM-${Date.now().toString().slice(-4)}`,
-      items: [...items],
-      total,
-      estado: 'pendiente',
-    });
-    dispatch(vaciarCarrito());
-  };
-
-  const cambiarEstado = (nuevoEstado: EstadoPedido) => {
-    setPedidoSimulado((actual) =>
-      actual ? { ...actual, estado: nuevoEstado } : null
+    const cooperativaId = items[0].cooperativaId;
+    const mismaCooperativa = items.every(
+      (item) => item.cooperativaId === cooperativaId
     );
+    if (!mismaCooperativa) {
+      setErrorPedido(
+        'Todos los productos del pedido deben ser de la misma cooperativa'
+      );
+      return;
+    }
+
+    setErrorPedido(null);
+    setEnviando(true);
+    try {
+      const creado = await enviarJson<CrearPedidoPayload, Pedido>(
+        '/pedidos',
+        'POST',
+        {
+          cooperativaId,
+          compradorNombre: usuario.nombre,
+          compradorEmail: usuario.email,
+          items: items.map((item) => ({
+            productoId: item.productoId,
+            cantidad: item.cantidad,
+          })),
+        },
+        token
+      );
+      setMisPedidos((prev) => [creado, ...prev]);
+      dispatch(vaciarCarrito());
+      void dispatch(cargarCatalogo({ cooperativaId }));
+    } catch (err) {
+      setErrorPedido(
+        err instanceof Error ? err.message : 'No se pudo confirmar el pedido'
+      );
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
     <aside className={styles.panel} aria-label="Armar pedido">
       <section className={styles.tarjeta}>
         <h2 className={styles.titulo}>Tu pedido (Carrito)</h2>
+
+        {errorPedido && (
+          <Alert severity="error" sx={{ mb: 1.5 }}>
+            {errorPedido}
+          </Alert>
+        )}
 
         {items.length === 0 ? (
           <p className={styles.vacio}>
@@ -133,9 +182,10 @@ export function CarritoPedido() {
                 variant="contained"
                 color="primary"
                 fullWidth
-                onClick={simularCompra}
+                disabled={enviando}
+                onClick={() => void confirmarPedido()}
               >
-                Simular compra
+                {enviando ? 'Confirmando...' : 'Confirmar pedido'}
               </Button>
               <Button
                 variant="text"
@@ -150,80 +200,28 @@ export function CarritoPedido() {
         )}
       </section>
 
-      {pedidoSimulado && (
-        <section className={styles.tarjeta} aria-label="Pedido simulado">
-          <div className={styles.cabeceraPedido}>
-            <h2 className={styles.titulo}>Pedido #{pedidoSimulado.id}</h2>
-            <Chip
-              label={pedidoSimulado.estado}
-              color={COLOR_POR_ESTADO[pedidoSimulado.estado]}
-              size="small"
-            />
-          </div>
-
+      {misPedidos.length > 0 && (
+        <section className={styles.tarjeta} aria-label="Mis pedidos">
+          <h2 className={styles.titulo}>Mis pedidos</h2>
           <ul className={styles.lista}>
-            {pedidoSimulado.items.map((item) => (
-              <li key={item.productoId} className={styles.item}>
-                <span className={styles.itemNombre}>
-                  {item.nombre} (x{item.cantidad})
-                </span>
-                <span className={styles.itemPrecio}>
-                  {formateadorPesos.format(item.precio * item.cantidad)}
-                </span>
+            {misPedidos.map((pedido) => (
+              <li key={pedido.id} className={styles.item}>
+                <div className={styles.itemInfo}>
+                  <span className={styles.itemNombre}>
+                    #{pedido.id.slice(0, 8)}
+                  </span>
+                  <span className={styles.itemPrecio}>
+                    {formateadorPesos.format(pedido.total)}
+                  </span>
+                </div>
+                <Chip
+                  label={pedido.estado}
+                  color={COLOR_POR_ESTADO[pedido.estado]}
+                  size="small"
+                />
               </li>
             ))}
           </ul>
-
-          <Divider sx={{ my: 1.5 }} />
-
-          <div className={styles.resumen}>
-            <span>Total simulado</span>
-            <span>{formateadorPesos.format(pedidoSimulado.total)}</span>
-          </div>
-
-          <div className={styles.acciones}>
-            {pedidoSimulado.estado === 'pendiente' && (
-              <Button
-                size="small"
-                variant="contained"
-                color="info"
-                onClick={() => cambiarEstado('preparado')}
-              >
-                Marcar preparado
-              </Button>
-            )}
-            {pedidoSimulado.estado === 'preparado' && (
-              <Button
-                size="small"
-                variant="contained"
-                color="success"
-                onClick={() => cambiarEstado('entregado')}
-              >
-                Marcar entregado
-              </Button>
-            )}
-            {(pedidoSimulado.estado === 'pendiente' ||
-              pedidoSimulado.estado === 'preparado') && (
-              <Button
-                size="small"
-                variant="outlined"
-                color="error"
-                onClick={() => cambiarEstado('cancelado')}
-              >
-                Cancelar pedido
-              </Button>
-            )}
-            {(pedidoSimulado.estado === 'entregado' ||
-              pedidoSimulado.estado === 'cancelado') && (
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() => setPedidoSimulado(null)}
-              >
-                Cerrar resumen
-              </Button>
-            )}
-          </div>
         </section>
       )}
     </aside>

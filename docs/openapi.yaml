@@ -134,6 +134,45 @@ components:
                 type: integer
                 minimum: 1
 
+    VentaPorProducto:
+      type: object
+      required: [productoId, nombre, unidadesVendidas, totalVendido]
+      properties:
+        productoId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        unidadesVendidas:
+          type: integer
+        totalVendido:
+          type: number
+
+    VentaPorMes:
+      type: object
+      required: [mes, cantidadPedidos, totalVendido]
+      properties:
+        mes:
+          type: string
+          example: '2026-12'
+        cantidadPedidos:
+          type: integer
+        totalVendido:
+          type: number
+
+    PanelVentas:
+      type: object
+      required: [porProducto, porMes]
+      properties:
+        porProducto:
+          type: array
+          items:
+            $ref: '#/components/schemas/VentaPorProducto'
+        porMes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VentaPorMes'
+
     UsuarioPublico:
       type: object
       required: [id, nombre, email, rol]
@@ -224,6 +263,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/ventas:
+    get:
+      summary: Panel de ventas por producto y por mes para la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelVentas'
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin
+
   /api/auth/login:
     post:
       summary: Iniciar sesión y obtener JWT
@@ -265,6 +321,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/ventas:
+    get:
+      summary: Panel de ventas por producto y por mes para la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelVentas'
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin
+
+  /api/cooperativas:
+    get:
+      summary: Listar cooperativas activas
+      responses:
+        '200':
+          description: Lista de cooperativas activas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    nombre:
+                      type: string
+                    ubicacion:
+                      type: string
 
   /api/productos:
     get:
@@ -315,8 +409,96 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Crear un producto en el catálogo de la cooperativa
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, precio, stock]
+              properties:
+                nombre:
+                  type: string
+                descripcion:
+                  type: string
+                precio:
+                  type: number
+                stock:
+                  type: integer
+                categoria:
+                  type: string
+      responses:
+        '201':
+          description: Producto creado
+        '400':
+          description: Datos inválidos
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin
+
+  /api/productos/{id}:
+    patch:
+      summary: Actualizar precio, stock o datos de un producto
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Producto actualizado
+        '401':
+          description: No autorizado
+        '403':
+          description: Sin permiso
+        '404':
+          description: Producto no encontrado
+    delete:
+      summary: Eliminar (baja lógica) un producto de la cooperativa
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Producto eliminado
+        '401':
+          description: No autorizado
+        '403':
+          description: Sin permiso
+        '404':
+          description: Producto no encontrado
 
   /api/pedidos:
+    get:
+      summary: Listar pedidos del usuario o de la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pedido'
+        '401':
+          description: No autorizado
     post:
       summary: Crear un pedido
       security:
@@ -364,6 +546,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/ventas:
+    get:
+      summary: Panel de ventas por producto y por mes para la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelVentas'
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin
 
   /api/pedidos/{id}:
     get:
@@ -414,6 +613,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/ventas:
+    get:
+      summary: Panel de ventas por producto y por mes para la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelVentas'
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin
 
   /api/pedidos/{id}/estado:
     patch:
@@ -481,3 +697,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/ventas:
+    get:
+      summary: Panel de ventas por producto y por mes para la cooperativa autenticada
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelVentas'
+        '401':
+          description: No autorizado
+        '403':
+          description: Requiere rol cooperativa o admin

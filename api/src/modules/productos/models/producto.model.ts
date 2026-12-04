@@ -108,3 +108,104 @@ export async function buscarProductoPorId(
   );
   return rows[0] ? mapearProducto(rows[0]) : null;
 }
+
+export interface CrearProductoDB {
+  cooperativaId: string;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  stock: number;
+  categoria: string;
+}
+
+export interface ActualizarProductoDB {
+  nombre?: string;
+  descripcion?: string;
+  precio?: number;
+  stock?: number;
+  categoria?: string;
+  activo?: boolean;
+}
+
+/**
+ * Crea un nuevo producto asociado a una cooperativa.
+ */
+export async function crearProductoEnDB(
+  datos: CrearProductoDB
+): Promise<Producto> {
+  const { rows } = await pool.query<ProductoRow>(
+    `INSERT INTO productos (cooperativa_id, nombre, descripcion, precio, stock, categoria)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, cooperativa_id, nombre, descripcion, precio, stock, activo,
+               fecha_creacion AS "fechaCreacion",
+               fecha_modificacion AS "fechaModificacion",
+               fecha_eliminacion AS "fechaEliminacion"`,
+    [
+      datos.cooperativaId,
+      datos.nombre,
+      datos.descripcion ?? null,
+      datos.precio,
+      datos.stock,
+      datos.categoria,
+    ]
+  );
+  return mapearProducto(rows[0]);
+}
+
+/**
+ * Actualiza los campos permitidos de un producto perteneciente a una cooperativa.
+ */
+export async function actualizarProductoEnDB(
+  id: string,
+  cooperativaId: string,
+  datos: ActualizarProductoDB
+): Promise<Producto | null> {
+  const { rows } = await pool.query<ProductoRow>(
+    `UPDATE productos
+     SET nombre = COALESCE($1, nombre),
+         descripcion = COALESCE($2, descripcion),
+         precio = COALESCE($3, precio),
+         stock = COALESCE($4, stock),
+         categoria = COALESCE($5, categoria),
+         activo = COALESCE($6, activo),
+         fecha_modificacion = NOW()
+     WHERE id = $7
+       AND cooperativa_id = $8
+       AND fecha_eliminacion IS NULL
+     RETURNING id, cooperativa_id, nombre, descripcion, precio, stock, activo,
+               fecha_creacion AS "fechaCreacion",
+               fecha_modificacion AS "fechaModificacion",
+               fecha_eliminacion AS "fechaEliminacion"`,
+    [
+      datos.nombre ?? null,
+      datos.descripcion ?? null,
+      datos.precio ?? null,
+      datos.stock ?? null,
+      datos.categoria ?? null,
+      datos.activo ?? null,
+      id,
+      cooperativaId,
+    ]
+  );
+  return rows[0] ? mapearProducto(rows[0]) : null;
+}
+
+/**
+ * Marca un producto como eliminado (soft delete) validando pertenencia a la cooperativa.
+ */
+export async function eliminarProductoEnDB(
+  id: string,
+  cooperativaId: string
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `UPDATE productos
+     SET activo = FALSE,
+         fecha_eliminacion = NOW(),
+         fecha_modificacion = NOW()
+     WHERE id = $1
+       AND cooperativa_id = $2
+       AND fecha_eliminacion IS NULL`,
+    [id, cooperativaId]
+  );
+  return (rowCount ?? 0) > 0;
+}

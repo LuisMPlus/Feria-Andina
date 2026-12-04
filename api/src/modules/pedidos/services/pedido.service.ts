@@ -22,6 +22,8 @@ import {
   buscarPedidoCabeceraPorId,
   ejecutarEnTransaccion,
   insertarPedidoCabecera,
+  listarPedidosCabeceraPorComprador,
+  listarPedidosCabeceraPorCooperativa,
   mapearPedido,
 } from '../models/pedido.model.js';
 import { prepararItemsYTotal } from '../validators/pedido.reglas.js';
@@ -94,6 +96,20 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
 
     return mapearPedido(cabecera, items);
   });
+}
+
+/**
+ * Lista los pedidos visibles para el usuario autenticado (por cooperativa o comprador).
+ */
+export async function listarPedidos(
+  usuario: UsuarioAutenticado
+): Promise<Pedido[]> {
+  const cabeceras =
+    usuario.rol === 'cooperativa' && usuario.cooperativaId
+      ? await listarPedidosCabeceraPorCooperativa(usuario.cooperativaId)
+      : await listarPedidosCabeceraPorComprador(usuario.email);
+
+  return Promise.all(cabeceras.map(armarPedidoCompleto));
 }
 
 /**

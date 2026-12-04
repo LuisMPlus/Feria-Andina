@@ -3,6 +3,14 @@
 Todos los cambios notables de **Feria Andina** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-04
+
+### Added
+- **RF1 / Cooperativas:** endpoint `GET /api/cooperativas` y selector de cooperativa en `Catalogo.tsx`.
+- **RF2 / ABM de Productos:** endpoints `POST /api/productos`, `PATCH /api/productos/:id` y `DELETE /api/productos/:id` protegidos por JWT y pertenencia de cooperativa, más gestión en `PanelCooperativa.tsx`.
+- **RF3 / RF4 / Pedidos reales:** endpoint `GET /api/pedidos` filtrado por rol, confirmación real de pedidos desde `CarritoPedido.tsx` con actualización automática de stock y cambio de estado desde `PanelCooperativa.tsx`.
+- **RF5 / Panel de Ventas:** módulo `api/src/modules/ventas` (`GET /api/ventas`) con consultas SQL agrupadas por producto y por mes, visualizado en `PanelCooperativa.tsx` con diseño responsive para móvil.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
