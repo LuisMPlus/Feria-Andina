@@ -1,4 +1,5 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Response } from 'express';
+import type { RequestAutenticado } from '../../../middlewares/auth.js';
 import type { EstadoPedido } from '../../../types.js';
 import {
   cambiarEstadoPedido,
@@ -11,7 +12,7 @@ import {
  * Controlador para `POST /api/pedidos`.
  */
 export async function postPedido(
-  req: Request,
+  req: RequestAutenticado,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -33,12 +34,16 @@ export async function postPedido(
  * Controlador para `GET /api/pedidos/:id`.
  */
 export async function getPedidoPorId(
-  req: Request<{ id: string }>,
+  req: RequestAutenticado & { params: { id: string } },
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const pedido = await obtenerPedidoPorId(req.params.id);
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
+    const pedido = await obtenerPedidoPorId(req.params.id, req.usuario);
     res.status(200).json(pedido);
   } catch (error) {
     next(error);
@@ -49,13 +54,17 @@ export async function getPedidoPorId(
  * Controlador para `PATCH /api/pedidos/:id/estado`.
  */
 export async function patchEstadoPedido(
-  req: Request<{ id: string }>,
+  req: RequestAutenticado & { params: { id: string } },
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
     const { estado } = req.body as { estado: EstadoPedido };
-    const pedido = await cambiarEstadoPedido(req.params.id, estado);
+    const pedido = await cambiarEstadoPedido(req.params.id, estado, req.usuario);
     res.status(200).json(pedido);
   } catch (error) {
     next(error);

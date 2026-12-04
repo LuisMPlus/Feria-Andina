@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { autenticarJwt } from '../../../middlewares/auth.js';
 import {
   getPedidoPorId,
   patchEstadoPedido,
@@ -12,10 +13,11 @@ import {
 
 export const pedidoRouter = Router();
 
-pedidoRouter.post('/', validarCrearPedidoBody, postPedido);
-pedidoRouter.get('/:id', validarIdPedidoParam, getPedidoPorId);
+pedidoRouter.post('/', autenticarJwt, validarCrearPedidoBody, postPedido);
+pedidoRouter.get('/:id', autenticarJwt, validarIdPedidoParam, getPedidoPorId);
 pedidoRouter.patch(
   '/:id/estado',
+  autenticarJwt,
   validarIdPedidoParam,
   validarEstadoPedidoBody,
   patchEstadoPedido

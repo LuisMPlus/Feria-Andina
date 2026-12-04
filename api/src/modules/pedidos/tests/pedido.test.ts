@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../../../app.js';
+import { firmarJwt } from '../../../middlewares/auth.js';
 import type { EstadoPedido, ItemPedido } from '../../../types.js';
 import * as cooperativaModel from '../../cooperativas/models/cooperativa.model.js';
 import * as productoModel from '../../productos/models/producto.model.js';
@@ -16,6 +17,7 @@ vi.mock('../../cooperativas/models/cooperativa.model.js', () => ({
 vi.mock('../../productos/models/producto.model.js', () => ({
   buscarProductosParaPedido: vi.fn(),
   descontarStockProducto: vi.fn(),
+  restaurarStockProducto: vi.fn(),
 }));
 
 vi.mock('../models/itemPedido.model.js', () => ({
@@ -31,6 +33,7 @@ vi.mock('../models/pedido.model.js', async (importOriginal) => {
     ejecutarEnTransaccion: vi.fn(),
     insertarPedidoCabecera: vi.fn(),
     buscarPedidoCabeceraPorId: vi.fn(),
+    buscarPedidoCabeceraParaActualizar: vi.fn(),
     actualizarEstadoPedidoEnDB: vi.fn(),
   };
 });
@@ -43,6 +46,10 @@ const ITEM_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
 
 let server: Server;
 let baseUrl: string;
+let tokenComprador: string;
+let tokenOtroComprador: string;
+let tokenCooperativa: string;
+let tokenOtraCooperativa: string;
 
 const itemEjemplo: ItemPedido = {
   id: ITEM_ID,
@@ -70,6 +77,28 @@ describe('API /api/pedidos', () => {
     server = app.listen(0);
     const { port } = server.address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${port}`;
+    tokenComprador = firmarJwt({
+      sub: 'user-1',
+      email: 'ana@ejemplo.com',
+      rol: 'comprador',
+    });
+    tokenOtroComprador = firmarJwt({
+      sub: 'user-2',
+      email: 'otro@ejemplo.com',
+      rol: 'comprador',
+    });
+    tokenCooperativa = firmarJwt({
+      sub: 'coop-user-1',
+      email: 'coop@ejemplo.com',
+      rol: 'cooperativa',
+      cooperativaId: COOP_ID,
+    });
+    tokenOtraCooperativa = firmarJwt({
+      sub: 'coop-user-2',
+      email: 'otra-coop@ejemplo.com',
+      rol: 'cooperativa',
+      cooperativaId: OTRA_COOP_ID,
+    });
   });
 
   afterAll(() => {
@@ -84,6 +113,15 @@ describe('API /api/pedidos', () => {
   });
 
   describe('POST /api/pedidos', () => {
+    it('responde 401 si no se envía token JWT', async () => {
+      const res = await fetch(`${baseUrl}/api/pedidos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      expect(res.status).toBe(401);
+    });
+
     it('crea un pedido válido y responde 201', async () => {
       vi.mocked(cooperativaModel.buscarCooperativaActiva).mockResolvedValueOnce({
         id: COOP_ID,
@@ -109,7 +147,10 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -158,7 +199,10 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -190,7 +234,10 @@ describe('API /api/pedidos', () => {
     it('responde 400 si el pedido no tiene productos', async () => {
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -223,7 +270,10 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -245,7 +295,10 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -278,7 +331,10 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenComprador}`,
+        },
         body: JSON.stringify({
           cooperativaId: COOP_ID,
           compradorNombre: 'Ana Pérez',
@@ -295,8 +351,29 @@ describe('API /api/pedidos', () => {
   });
 
   describe('GET /api/pedidos/:id', () => {
+    it('responde 401 si no se envía token JWT', async () => {
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`);
+      expect(res.status).toBe(401);
+    });
+
+    it('responde 403 si otro comprador intenta consultar el pedido', async () => {
+      vi.mocked(pedidoModel.buscarPedidoCabeceraPorId).mockResolvedValueOnce(
+        cabeceraEjemplo
+      );
+
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`, {
+        headers: { Authorization: `Bearer ${tokenOtroComprador}` },
+      });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({
+        error: 'No tenés permiso para acceder a este pedido',
+      });
+    });
+
     it('responde 400 si el ID no es UUID', async () => {
-      const res = await fetch(`${baseUrl}/api/pedidos/no-uuid`);
+      const res = await fetch(`${baseUrl}/api/pedidos/no-uuid`, {
+        headers: { Authorization: `Bearer ${tokenComprador}` },
+      });
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({
         error: 'ID de pedido inválido (debe ser UUID)',
@@ -308,7 +385,9 @@ describe('API /api/pedidos', () => {
         null
       );
 
-      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`);
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`, {
+        headers: { Authorization: `Bearer ${tokenComprador}` },
+      });
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: 'Pedido no encontrado' });
     });
@@ -321,7 +400,9 @@ describe('API /api/pedidos', () => {
         itemEjemplo,
       ]);
 
-      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`);
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}`, {
+        headers: { Authorization: `Bearer ${tokenComprador}` },
+      });
       expect(res.status).toBe(200);
       const body = (await res.json()) as { id: string };
       expect(body.id).toBe(PEDIDO_ID);
@@ -329,10 +410,61 @@ describe('API /api/pedidos', () => {
   });
 
   describe('PATCH /api/pedidos/:id/estado', () => {
+    it('responde 401 si el token JWT es inválido', async () => {
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer token-invalido',
+        },
+        body: JSON.stringify({ estado: 'preparado' }),
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it('responde 403 si un comprador o una cooperativa ajena intenta cambiar el estado', async () => {
+      vi.mocked(
+        pedidoModel.buscarPedidoCabeceraParaActualizar
+      ).mockResolvedValueOnce(cabeceraEjemplo);
+
+      const resComprador = await fetch(
+        `${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenComprador}`,
+          },
+          body: JSON.stringify({ estado: 'preparado' }),
+        }
+      );
+      expect(resComprador.status).toBe(403);
+
+      vi.mocked(
+        pedidoModel.buscarPedidoCabeceraParaActualizar
+      ).mockResolvedValueOnce(cabeceraEjemplo);
+
+      const resOtraCoop = await fetch(
+        `${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenOtraCooperativa}`,
+          },
+          body: JSON.stringify({ estado: 'preparado' }),
+        }
+      );
+      expect(resOtraCoop.status).toBe(403);
+    });
+
     it('responde 400 si el estado es inválido', async () => {
       const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenCooperativa}`,
+        },
         body: JSON.stringify({ estado: 'desconocido' }),
       });
 
@@ -341,14 +473,19 @@ describe('API /api/pedidos', () => {
     });
 
     it('responde 409 si la transición no está permitida', async () => {
-      vi.mocked(pedidoModel.buscarPedidoCabeceraPorId).mockResolvedValueOnce({
+      vi.mocked(
+        pedidoModel.buscarPedidoCabeceraParaActualizar
+      ).mockResolvedValueOnce({
         ...cabeceraEjemplo,
         estado: 'entregado',
       });
 
       const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenCooperativa}`,
+        },
         body: JSON.stringify({ estado: 'cancelado' }),
       });
 
@@ -359,9 +496,9 @@ describe('API /api/pedidos', () => {
     });
 
     it('responde 200 al cambiar a un estado válido', async () => {
-      vi.mocked(pedidoModel.buscarPedidoCabeceraPorId).mockResolvedValueOnce(
-        cabeceraEjemplo
-      );
+      vi.mocked(
+        pedidoModel.buscarPedidoCabeceraParaActualizar
+      ).mockResolvedValueOnce(cabeceraEjemplo);
       vi.mocked(pedidoModel.actualizarEstadoPedidoEnDB).mockResolvedValueOnce({
         ...cabeceraEjemplo,
         estado: 'preparado',
@@ -372,13 +509,46 @@ describe('API /api/pedidos', () => {
 
       const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenCooperativa}`,
+        },
         body: JSON.stringify({ estado: 'preparado' }),
       });
 
       expect(res.status).toBe(200);
       const body = (await res.json()) as { estado: string };
       expect(body.estado).toBe('preparado');
+    });
+
+    it('restaura el stock dentro de la transacción al cancelar un pedido', async () => {
+      vi.mocked(
+        pedidoModel.buscarPedidoCabeceraParaActualizar
+      ).mockResolvedValueOnce(cabeceraEjemplo);
+      vi.mocked(pedidoModel.actualizarEstadoPedidoEnDB).mockResolvedValueOnce({
+        ...cabeceraEjemplo,
+        estado: 'cancelado',
+      });
+      vi.mocked(itemPedidoModel.buscarItemsPorPedidoId).mockResolvedValueOnce([
+        itemEjemplo,
+      ]);
+      vi.mocked(productoModel.restaurarStockProducto).mockResolvedValue();
+
+      const res = await fetch(`${baseUrl}/api/pedidos/${PEDIDO_ID}/estado`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenCooperativa}`,
+        },
+        body: JSON.stringify({ estado: 'cancelado' }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(productoModel.restaurarStockProducto).toHaveBeenCalledWith(
+        expect.anything(),
+        PROD_ID,
+        2
+      );
     });
   });
 });

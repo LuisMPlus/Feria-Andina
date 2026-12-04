@@ -1,8 +1,10 @@
+import type { UsuarioAutenticado } from '../../../middlewares/auth.js';
 import type { EstadoPedido, Pedido } from '../../../types.js';
 import { buscarCooperativaActiva } from '../../cooperativas/models/cooperativa.model.js';
 import {
   buscarProductosParaPedido,
   descontarStockProducto,
+  restaurarStockProducto,
 } from '../../productos/models/producto.model.js';
 import {
   armarPedidoCompleto,
@@ -10,9 +12,13 @@ import {
   ErrorReglaNegocio,
   MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO,
 } from '../helpers/pedido.helper.js';
-import { insertarItemsPedido } from '../models/itemPedido.model.js';
+import {
+  buscarItemsPorPedidoId,
+  insertarItemsPedido,
+} from '../models/itemPedido.model.js';
 import {
   actualizarEstadoPedidoEnDB,
+  buscarPedidoCabeceraParaActualizar,
   buscarPedidoCabeceraPorId,
   ejecutarEnTransaccion,
   insertarPedidoCabecera,
@@ -43,6 +49,7 @@ const TRANSICIONES_VALIDAS: Readonly<
   entregado: [],
   cancelado: [],
 };
+
 
 /**
  * Crea un nuevo pedido validando existencia de cooperativa y productos activos,
@@ -90,29 +97,74 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
 }
 
 /**
- * Obtiene un pedido por su UUID o lanza 404 si no existe.
+ * Obtiene un pedido por su UUID validando que el usuario autenticado tenga permiso.
  */
-export async function obtenerPedidoPorId(id: string): Promise<Pedido> {
+export async function obtenerPedidoPorId(
+  id: string,
+  usuario: UsuarioAutenticado
+): Promise<Pedido> {
   const cabecera = asegurarCabecera(await buscarPedidoCabeceraPorId(id));
+
+  const esAdmin = usuario.rol === 'admin';
+  const esCooperativaDuena =
+    usuario.rol === 'cooperativa' &&
+    usuario.cooperativaId === cabecera.cooperativa_id;
+  const esCompradorDueno =
+    usuario.rol === 'comprador' && usuario.email === cabecera.comprador_email;
+
+  if (!esAdmin && !esCooperativaDuena && !esCompradorDueno) {
+    throw new ErrorReglaNegocio(
+      'No tenés permiso para acceder a este pedido',
+      403
+    );
+  }
+
   return armarPedidoCompleto(cabecera);
 }
 
 /**
- * Cambia el estado de un pedido verificando existencia y transiciones válidas.
+ * Cambia el estado de un pedido dentro de una transacción con bloqueo FOR UPDATE,
+ * validando autorización de cooperativa/admin, y restaura el stock si pasa a `'cancelado'`.
  */
 export async function cambiarEstadoPedido(
   id: string,
-  nuevoEstado: EstadoPedido
+  nuevoEstado: EstadoPedido,
+  usuario: UsuarioAutenticado
 ): Promise<Pedido> {
-  const cabeceraActual = asegurarCabecera(await buscarPedidoCabeceraPorId(id));
+  return ejecutarEnTransaccion(async (client) => {
+    const cabeceraActual = asegurarCabecera(
+      await buscarPedidoCabeceraParaActualizar(client, id)
+    );
 
-  const permitidos = TRANSICIONES_VALIDAS[cabeceraActual.estado];
-  if (!permitidos.includes(nuevoEstado)) {
-    throw new ErrorReglaNegocio('Transición de estado no permitida', 409);
-  }
+    const esAdmin = usuario.rol === 'admin';
+    const esCooperativaDuena =
+      usuario.rol === 'cooperativa' &&
+      usuario.cooperativaId === cabeceraActual.cooperativa_id;
 
-  const cabeceraActualizada = asegurarCabecera(
-    await actualizarEstadoPedidoEnDB(id, nuevoEstado)
-  );
-  return armarPedidoCompleto(cabeceraActualizada);
+    if (!esAdmin && !esCooperativaDuena) {
+      throw new ErrorReglaNegocio(
+        'No tenés permiso para modificar este pedido',
+        403
+      );
+    }
+
+    const permitidos = TRANSICIONES_VALIDAS[cabeceraActual.estado];
+    if (!permitidos.includes(nuevoEstado)) {
+      throw new ErrorReglaNegocio('Transición de estado no permitida', 409);
+    }
+
+    const cabeceraActualizada = asegurarCabecera(
+      await actualizarEstadoPedidoEnDB(client, id, nuevoEstado)
+    );
+
+    const items = await buscarItemsPorPedidoId(id);
+
+    if (nuevoEstado === 'cancelado') {
+      for (const item of items) {
+        await restaurarStockProducto(client, item.productoId, item.cantidad);
+      }
+    }
+
+    return mapearPedido(cabeceraActualizada, items);
+  });
 }
