@@ -17,7 +17,7 @@ interface ProductoRow {
 
 export interface ProductoParaPedidoRow {
   id: string;
-  cooperativa_id: string;
+  cooperativaId: string;
   precio: string | number;
   stock: number;
   activo: boolean;
@@ -49,7 +49,7 @@ export async function buscarProductosParaPedido(
   productoIds: readonly string[]
 ): Promise<ProductoParaPedidoRow[]> {
   const { rows } = await client.query<ProductoParaPedidoRow>(
-    `SELECT id, cooperativa_id, precio, stock, activo,
+    `SELECT id, cooperativa_id AS "cooperativaId", precio, stock, activo,
             fecha_eliminacion AS "fechaEliminacion"
      FROM productos
      WHERE id = ANY($1::uuid[])

@@ -91,7 +91,7 @@ describe('API /api/pedidos', () => {
       vi.mocked(productoModel.buscarProductosParaPedido).mockResolvedValueOnce([
         {
           id: PROD_ID,
-          cooperativa_id: COOP_ID,
+          cooperativaId: COOP_ID,
           precio: '1000',
           stock: 5,
           activo: true,
@@ -158,7 +158,7 @@ describe('API /api/pedidos', () => {
       vi.mocked(productoModel.buscarProductosParaPedido).mockResolvedValueOnce([
         {
           id: PROD_ID,
-          cooperativa_id: OTRA_COOP_ID,
+          cooperativaId: OTRA_COOP_ID,
           precio: '1000',
           stock: 5,
           activo: true,
@@ -213,7 +213,7 @@ describe('API /api/pedidos', () => {
       vi.mocked(productoModel.buscarProductosParaPedido).mockResolvedValueOnce([
         {
           id: PROD_ID,
-          cooperativa_id: COOP_ID,
+          cooperativaId: COOP_ID,
           precio: '1000',
           stock: 1,
           activo: true,

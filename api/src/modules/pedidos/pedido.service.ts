@@ -62,7 +62,7 @@ function prepararItemsYTotal(
       throw new ErrorReglaNegocio(MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO, 404);
     }
 
-    if (producto.cooperativa_id !== cooperativaId) {
+    if (producto.cooperativaId !== cooperativaId) {
       throw new ErrorReglaNegocio(
         'Todos los productos deben pertenecer a la misma cooperativa',
         400
