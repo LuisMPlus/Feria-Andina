@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS productos (
   descripcion TEXT,
   precio NUMERIC(12, 2) NOT NULL CHECK (precio >= 0),
   stock INTEGER NOT NULL CHECK (stock >= 0),
+  categoria VARCHAR(100) NOT NULL DEFAULT 'General',
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   fecha_modificacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
