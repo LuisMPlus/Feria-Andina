@@ -6,6 +6,7 @@ import {
   Typography,
   createTheme,
 } from '@mui/material';
+import { Catalogo } from './pages/Catalogo';
 
 const temaFeriaAndina = createTheme({
   palette: {
@@ -18,6 +19,9 @@ const temaFeriaAndina = createTheme({
   },
 });
 
+/**
+ * Componente raíz de la aplicación Feria Andina.
+ */
 export function App() {
   return (
     <ThemeProvider theme={temaFeriaAndina}>
@@ -27,9 +31,10 @@ export function App() {
           <Typography variant="h4" component="h1" gutterBottom>
             Feria Andina
           </Typography>
-          <Typography variant="body1" color="text.secondary">
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
             Plataforma de productos y pedidos de cooperativas regionales.
           </Typography>
+          <Catalogo />
         </Box>
       </Container>
     </ThemeProvider>
