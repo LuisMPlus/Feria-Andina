@@ -1,16 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import { TarjetaProducto } from '../components/TarjetaProducto';
+import { obtenerJson } from '../services/api';
 import { agregarItem } from '../store/carritoSlice';
 import { cargarCatalogo } from '../store/catalogoSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import type { Producto } from '../types';
+import type { Cooperativa, Producto } from '../types';
 import styles from './Catalogo.module.css';
 
 /**
  * Props de la página `Catalogo`.
  */
 export interface CatalogoProps {
-  /** Identificador de la cooperativa cuyos productos se listan. */
+  /** Identificador inicial de la cooperativa cuyos productos se listan. */
   cooperativaId?: string;
 }
 
@@ -30,16 +32,25 @@ export function Catalogo({
   const { productos, estado, error } = useAppSelector(
     (state) => state.catalogo
   );
+  const [cooperativas, setCooperativas] = useState<Cooperativa[]>([]);
+  const [cooperativaSeleccionada, setCooperativaSeleccionada] =
+    useState<string>(cooperativaId);
 
   useEffect(() => {
-    void dispatch(cargarCatalogo({ cooperativaId }));
-  }, [dispatch, cooperativaId]);
+    void obtenerJson<Cooperativa[]>('/cooperativas')
+      .then((lista) => setCooperativas(lista))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    void dispatch(cargarCatalogo({ cooperativaId: cooperativaSeleccionada }));
+  }, [dispatch, cooperativaSeleccionada]);
 
   const handleAgregar = (producto: Producto) => {
     dispatch(
       agregarItem({
         productoId: producto.id,
-        cooperativaId: producto.cooperativaId ?? cooperativaId,
+        cooperativaId: producto.cooperativaId ?? cooperativaSeleccionada,
         nombre: producto.nombre,
         precio: producto.precio,
         cantidad: 1,
@@ -49,6 +60,24 @@ export function Catalogo({
 
   return (
     <section className={styles.catalogo} aria-label="Catálogo de productos">
+      {cooperativas.length > 0 && (
+        <FormControl size="small" sx={{ maxWidth: 320 }}>
+          <InputLabel id="selector-cooperativa-label">Cooperativa</InputLabel>
+          <Select
+            labelId="selector-cooperativa-label"
+            label="Cooperativa"
+            value={cooperativaSeleccionada}
+            onChange={(e) => setCooperativaSeleccionada(e.target.value)}
+          >
+            {cooperativas.map((coop) => (
+              <MenuItem key={coop.id} value={coop.id}>
+                {coop.nombre} ({coop.ubicacion})
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+
       {estado === 'cargando' && (
         <p className={styles.estado} role="status">
           Cargando catálogo...
