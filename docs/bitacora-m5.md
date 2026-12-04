@@ -13,7 +13,7 @@
 
 ## Pipeline
 - **Corrida en rojo:** https://github.com/LuisMPlus/Feria-Andina/actions/runs/47442600571/job/145423909440?pr=3 · qué test rompí: en `api/src/modules/pedidos/tests/descuentos.test.ts` cambié `expect(calcularDescuento(10)).toBe(0.1)` por `0.2`.
-- **Corrida en verde:** *[Agregar link a la corrida exitosa en GitHub Actions]*
+- **Corrida en verde:** https://github.com/LuisMPlus/Feria-Andina/actions/runs/47442807204/job/145424624158?pr=3
 
 ## Automatizaciones
 | Tarea | Script o IA | Por qué |
