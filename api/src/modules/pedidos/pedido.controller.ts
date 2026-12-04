@@ -1,0 +1,63 @@
+import type { NextFunction, Request, Response } from 'express';
+import type { EstadoPedido } from '../../types.js';
+import {
+  cambiarEstadoPedido,
+  crearPedido,
+  obtenerPedidoPorId,
+  type CrearPedidoInput,
+} from './pedido.service.js';
+
+/**
+ * Controlador para `POST /api/pedidos`.
+ */
+export async function postPedido(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const body = req.body as CrearPedidoInput;
+    const pedido = await crearPedido({
+      cooperativaId: body.cooperativaId,
+      compradorNombre: body.compradorNombre.trim(),
+      compradorEmail: body.compradorEmail.trim(),
+      items: body.items,
+    });
+    res.status(201).json(pedido);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Controlador para `GET /api/pedidos/:id`.
+ */
+export async function getPedidoPorId(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const pedido = await obtenerPedidoPorId(req.params.id);
+    res.status(200).json(pedido);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Controlador para `PATCH /api/pedidos/:id/estado`.
+ */
+export async function patchEstadoPedido(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { estado } = req.body as { estado: EstadoPedido };
+    const pedido = await cambiarEstadoPedido(req.params.id, estado);
+    res.status(200).json(pedido);
+  } catch (error) {
+    next(error);
+  }
+}

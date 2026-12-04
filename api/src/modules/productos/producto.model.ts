@@ -1,0 +1,91 @@
+import type { PoolClient } from 'pg';
+import { pool } from '../../config/db.js';
+import type { Producto } from '../../types.js';
+
+interface ProductoRow {
+  id: string;
+  cooperativa_id: string;
+  nombre: string;
+  descripcion: string | null;
+  precio: string | number;
+  stock: number;
+  activo: boolean;
+  fecha_creacion: Date;
+  fecha_modificacion: Date;
+  fecha_eliminacion: Date | null;
+}
+
+export interface ProductoParaPedidoRow {
+  id: string;
+  cooperativa_id: string;
+  precio: string | number;
+  stock: number;
+  activo: boolean;
+  fecha_eliminacion: Date | null;
+}
+
+function mapearProducto(row: ProductoRow): Producto {
+  return {
+    id: row.id,
+    cooperativaId: row.cooperativa_id,
+    nombre: row.nombre,
+    ...(row.descripcion !== null ? { descripcion: row.descripcion } : {}),
+    precio: Number(row.precio),
+    stock: row.stock,
+    activo: row.activo,
+    fechaCreacion: row.fecha_creacion,
+    fechaModificacion: row.fecha_modificacion,
+    ...(row.fecha_eliminacion !== null
+      ? { fechaEliminacion: row.fecha_eliminacion }
+      : {}),
+  };
+}
+
+/**
+ * Bloquea y obtiene los productos solicitados para validar stock y cooperativa en un pedido.
+ */
+export async function buscarProductosParaPedido(
+  client: PoolClient,
+  productoIds: readonly string[]
+): Promise<ProductoParaPedidoRow[]> {
+  const { rows } = await client.query<ProductoParaPedidoRow>(
+    `SELECT id, cooperativa_id, precio, stock, activo, fecha_eliminacion
+     FROM productos
+     WHERE id = ANY($1::uuid[])
+     FOR UPDATE`,
+    [productoIds]
+  );
+  return rows;
+}
+
+/**
+ * Descuenta el stock de un producto dentro de la transacción de un pedido.
+ */
+export async function descontarStockProducto(
+  client: PoolClient,
+  productoId: string,
+  cantidad: number
+): Promise<void> {
+  await client.query(
+    `UPDATE productos
+     SET stock = stock - $1, fecha_modificacion = NOW()
+     WHERE id = $2`,
+    [cantidad, productoId]
+  );
+}
+
+/**
+ * Obtiene un producto no eliminado por su UUID.
+ */
+export async function buscarProductoPorId(
+  id: string
+): Promise<Producto | null> {
+  const { rows } = await pool.query<ProductoRow>(
+    `SELECT id, cooperativa_id, nombre, descripcion, precio, stock, activo,
+            fecha_creacion, fecha_modificacion, fecha_eliminacion
+     FROM productos
+     WHERE id = $1 AND fecha_eliminacion IS NULL`,
+    [id]
+  );
+  return rows[0] ? mapearProducto(rows[0]) : null;
+}

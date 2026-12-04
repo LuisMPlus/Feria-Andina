@@ -1,0 +1,70 @@
+import type { PoolClient } from 'pg';
+import { pool } from '../../config/db.js';
+import type { Cooperativa } from '../../types.js';
+
+interface CooperativaRow {
+  id: string;
+  nombre: string;
+  cuit: string;
+  email: string;
+  telefono: string | null;
+  ubicacion: string;
+  activa: boolean;
+  fecha_creacion: Date;
+  fecha_modificacion: Date;
+  fecha_eliminacion: Date | null;
+}
+
+export interface CooperativaBasicaRow {
+  id: string;
+  activa: boolean;
+}
+
+function mapearCooperativa(row: CooperativaRow): Cooperativa {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    cuit: row.cuit,
+    email: row.email,
+    ...(row.telefono !== null ? { telefono: row.telefono } : {}),
+    ubicacion: row.ubicacion,
+    activa: row.activa,
+    fechaCreacion: row.fecha_creacion,
+    fechaModificacion: row.fecha_modificacion,
+    ...(row.fecha_eliminacion !== null
+      ? { fechaEliminacion: row.fecha_eliminacion }
+      : {}),
+  };
+}
+
+/**
+ * Busca una cooperativa no eliminada por su UUID dentro de una transacción.
+ */
+export async function buscarCooperativaActiva(
+  client: PoolClient,
+  cooperativaId: string
+): Promise<CooperativaBasicaRow | null> {
+  const { rows } = await client.query<CooperativaBasicaRow>(
+    `SELECT id, activa
+     FROM cooperativas
+     WHERE id = $1 AND fecha_eliminacion IS NULL`,
+    [cooperativaId]
+  );
+  return rows[0] ?? null;
+}
+
+/**
+ * Obtiene una cooperativa completa por su UUID.
+ */
+export async function buscarCooperativaPorId(
+  id: string
+): Promise<Cooperativa | null> {
+  const { rows } = await pool.query<CooperativaRow>(
+    `SELECT id, nombre, cuit, email, telefono, ubicacion, activa,
+            fecha_creacion, fecha_modificacion, fecha_eliminacion
+     FROM cooperativas
+     WHERE id = $1 AND fecha_eliminacion IS NULL`,
+    [id]
+  );
+  return rows[0] ? mapearCooperativa(rows[0]) : null;
+}

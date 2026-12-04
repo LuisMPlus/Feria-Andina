@@ -1,0 +1,99 @@
+import type { PoolClient } from 'pg';
+import { pool } from '../../config/db.js';
+import type { EstadoPedido, ItemPedido, Pedido } from '../../types.js';
+
+interface PedidoRow {
+  id: string;
+  cooperativa_id: string;
+  comprador_nombre: string;
+  comprador_email: string;
+  estado: EstadoPedido;
+  total: string | number;
+  fecha_creacion: Date;
+  fecha_modificacion: Date;
+}
+
+export interface NuevoPedidoCabeceraDB {
+  cooperativaId: string;
+  compradorNombre: string;
+  compradorEmail: string;
+  total: number;
+}
+
+export function mapearPedido(
+  row: PedidoRow,
+  items: readonly ItemPedido[]
+): Pedido {
+  return {
+    id: row.id,
+    cooperativaId: row.cooperativa_id,
+    compradorNombre: row.comprador_nombre,
+    compradorEmail: row.comprador_email,
+    estado: row.estado,
+    total: Number(row.total),
+    items,
+    fechaCreacion: row.fecha_creacion,
+    fechaModificacion: row.fecha_modificacion,
+  };
+}
+
+export async function ejecutarEnTransaccion<T>(
+  fn: (client: PoolClient) => Promise<T>
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const resultado = await fn(client);
+    await client.query('COMMIT');
+    return resultado;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function insertarPedidoCabecera(
+  client: PoolClient,
+  datos: NuevoPedidoCabeceraDB
+): Promise<PedidoRow> {
+  const { rows } = await client.query<PedidoRow>(
+    `INSERT INTO pedidos (cooperativa_id, comprador_nombre, comprador_email, estado, total)
+     VALUES ($1, $2, $3, 'pendiente', $4)
+     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion`,
+    [
+      datos.cooperativaId,
+      datos.compradorNombre,
+      datos.compradorEmail,
+      datos.total,
+    ]
+  );
+  return rows[0];
+}
+
+export async function buscarPedidoCabeceraPorId(
+  id: string
+): Promise<PedidoRow | null> {
+  const { rows } = await pool.query<PedidoRow>(
+    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion
+     FROM pedidos
+     WHERE id = $1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+export async function actualizarEstadoPedidoEnDB(
+  id: string,
+  estado: EstadoPedido
+): Promise<PedidoRow | null> {
+  const { rows } = await pool.query<PedidoRow>(
+    `UPDATE pedidos
+     SET estado = $1, fecha_modificacion = NOW()
+     WHERE id = $2
+     RETURNING id, cooperativa_id, comprador_nombre, comprador_email, estado, total, fecha_creacion, fecha_modificacion`,
+    [estado, id]
+  );
+  return rows[0] ?? null;
+}
