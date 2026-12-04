@@ -27,6 +27,25 @@ const carritoSlice = createSlice({
       }
       state.total = calcularTotal(state.items);
     },
+    actualizarCantidad(
+      state,
+      action: PayloadAction<{ productoId: string; cantidad: number }>
+    ) {
+      const existente = state.items.find(
+        (item) => item.productoId === action.payload.productoId
+      );
+      if (!existente) {
+        return;
+      }
+      if (action.payload.cantidad <= 0) {
+        state.items = state.items.filter(
+          (item) => item.productoId !== action.payload.productoId
+        );
+      } else {
+        existente.cantidad = action.payload.cantidad;
+      }
+      state.total = calcularTotal(state.items);
+    },
     quitarItem(state, action: PayloadAction<string>) {
       state.items = state.items.filter(
         (item) => item.productoId !== action.payload
@@ -40,5 +59,6 @@ const carritoSlice = createSlice({
   },
 });
 
-export const { agregarItem, quitarItem, vaciarCarrito } = carritoSlice.actions;
+export const { agregarItem, actualizarCantidad, quitarItem, vaciarCarrito } =
+  carritoSlice.actions;
 export default carritoSlice.reducer;

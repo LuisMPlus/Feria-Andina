@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import authReducer from './authSlice';
 import carritoReducer from './carritoSlice';
 import catalogoReducer from './catalogoSlice';
 
@@ -7,6 +8,7 @@ import catalogoReducer from './catalogoSlice';
  */
 export const store = configureStore({
   reducer: {
+    auth: authReducer,
     carrito: carritoReducer,
     catalogo: catalogoReducer,
   },

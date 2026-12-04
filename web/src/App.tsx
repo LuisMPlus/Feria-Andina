@@ -6,6 +6,8 @@ import {
   Typography,
   createTheme,
 } from '@mui/material';
+import { AuthPanel } from './components/AuthPanel';
+import { CarritoPedido } from './components/CarritoPedido';
 import { Catalogo } from './pages/Catalogo';
 
 const temaFeriaAndina = createTheme({
@@ -26,7 +28,7 @@ export function App() {
   return (
     <ThemeProvider theme={temaFeriaAndina}>
       <CssBaseline />
-      <Container maxWidth="md">
+      <Container maxWidth="lg">
         <Box sx={{ py: 6 }}>
           <Typography variant="h4" component="h1" gutterBottom>
             Feria Andina
@@ -34,7 +36,18 @@ export function App() {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
             Plataforma de productos y pedidos de cooperativas regionales.
           </Typography>
-          <Catalogo />
+          <AuthPanel />
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' },
+              gap: 3,
+              alignItems: 'start',
+            }}
+          >
+            <Catalogo />
+            <CarritoPedido />
+          </Box>
         </Box>
       </Container>
     </ThemeProvider>

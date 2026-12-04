@@ -37,4 +37,16 @@ describe('TarjetaProducto', () => {
     ).toBeDefined();
     expect(screen.getByText('Sin stock')).toBeDefined();
   });
+
+  it('deshabilita el botón de agregar cuando el stock es 0', () => {
+    render(
+      <TarjetaProducto
+        producto={{ ...productoConStock, stock: 0 }}
+        onAgregar={() => undefined}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: 'Agregar al carrito' });
+    expect((boton as HTMLButtonElement).disabled).toBe(true);
+  });
 });

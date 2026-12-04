@@ -13,6 +13,8 @@ const formateadorPesos = new Intl.NumberFormat('es-AR', {
 export interface TarjetaProductoProps {
   /** Producto del catálogo a mostrar. */
   producto: Producto;
+  /** Callback opcional al hacer clic en «Agregar al carrito». */
+  onAgregar?: (producto: Producto) => void;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface TarjetaProductoProps {
  * @param props Propiedades del componente.
  * @returns Elemento article con los datos del producto.
  */
-export function TarjetaProducto({ producto }: TarjetaProductoProps) {
+export function TarjetaProducto({ producto, onAgregar }: TarjetaProductoProps) {
   const sinStock = producto.stock === 0;
 
   return (
@@ -32,6 +34,16 @@ export function TarjetaProducto({ producto }: TarjetaProductoProps) {
       <p className={sinStock ? styles.sinStock : styles.stock}>
         {sinStock ? 'Sin stock' : `Stock: ${producto.stock}`}
       </p>
+      {onAgregar && (
+        <button
+          type="button"
+          className={styles.botonAgregar}
+          disabled={sinStock}
+          onClick={() => onAgregar(producto)}
+        >
+          Agregar al carrito
+        </button>
+      )}
     </article>
   );
 }

@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { TarjetaProducto } from '../components/TarjetaProducto';
+import { agregarItem } from '../store/carritoSlice';
 import { cargarCatalogo } from '../store/catalogoSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
+import type { Producto } from '../types';
 import styles from './Catalogo.module.css';
 
 /**
@@ -33,6 +35,18 @@ export function Catalogo({
     void dispatch(cargarCatalogo({ cooperativaId }));
   }, [dispatch, cooperativaId]);
 
+  const handleAgregar = (producto: Producto) => {
+    dispatch(
+      agregarItem({
+        productoId: producto.id,
+        cooperativaId: producto.cooperativaId ?? cooperativaId,
+        nombre: producto.nombre,
+        precio: producto.precio,
+        cantidad: 1,
+      })
+    );
+  };
+
   return (
     <section className={styles.catalogo} aria-label="Catálogo de productos">
       {estado === 'cargando' && (
@@ -54,7 +68,11 @@ export function Catalogo({
       {estado === 'exitoso' && productos.length > 0 && (
         <div className={styles.grilla}>
           {productos.map((producto) => (
-            <TarjetaProducto key={producto.id} producto={producto} />
+            <TarjetaProducto
+              key={producto.id}
+              producto={producto}
+              onAgregar={handleAgregar}
+            />
           ))}
         </div>
       )}
