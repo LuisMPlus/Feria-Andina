@@ -6,7 +6,12 @@ import {
   type ProductoParaPedidoRow,
 } from '../productos/producto.model.js';
 import {
-  buscarItemsPorPedidoId,
+  armarPedidoCompleto,
+  asegurarCabecera,
+  ErrorReglaNegocio,
+  MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO,
+} from './helper/pedido.helper.js';
+import {
   insertarItemsPedido,
   type ItemParaInsertar,
 } from './itemPedido.model.js';
@@ -17,6 +22,8 @@ import {
   insertarPedidoCabecera,
   mapearPedido,
 } from './pedido.model.js';
+
+export { ErrorReglaNegocio };
 
 export interface CrearItemPedidoInput {
   productoId: string;
@@ -29,16 +36,6 @@ export interface CrearPedidoInput {
   compradorNombre: string;
   compradorEmail: string;
   items: readonly CrearItemPedidoInput[];
-}
-
-export class ErrorReglaNegocio extends Error {
-  readonly status: number;
-
-  constructor(mensaje: string, status = 400) {
-    super(mensaje);
-    this.name = 'ErrorReglaNegocio';
-    this.status = status;
-  }
 }
 
 const TRANSICIONES_VALIDAS: Readonly<
@@ -62,7 +59,7 @@ function prepararItemsYTotal(
   for (const item of items) {
     const producto = productoPorId.get(item.productoId);
     if (!producto || !producto.activo || producto.fechaEliminacion !== null) {
-      throw new ErrorReglaNegocio('Cooperativa o producto no encontrado', 404);
+      throw new ErrorReglaNegocio(MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO, 404);
     }
 
     if (producto.cooperativa_id !== cooperativaId) {
@@ -105,7 +102,7 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
       datos.cooperativaId
     );
     if (!cooperativa || !cooperativa.activa) {
-      throw new ErrorReglaNegocio('Cooperativa o producto no encontrado', 404);
+      throw new ErrorReglaNegocio(MENSAJE_COOP_O_PRODUCTO_NO_ENCONTRADO, 404);
     }
 
     const productoIds = datos.items.map((item) => item.productoId);
@@ -143,13 +140,8 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
  * Obtiene un pedido por su UUID o lanza 404 si no existe.
  */
 export async function obtenerPedidoPorId(id: string): Promise<Pedido> {
-  const cabecera = await buscarPedidoCabeceraPorId(id);
-  if (!cabecera) {
-    throw new ErrorReglaNegocio('Pedido no encontrado', 404);
-  }
-
-  const items = await buscarItemsPorPedidoId(id);
-  return mapearPedido(cabecera, items);
+  const cabecera = asegurarCabecera(await buscarPedidoCabeceraPorId(id));
+  return armarPedidoCompleto(cabecera);
 }
 
 /**
@@ -159,21 +151,15 @@ export async function cambiarEstadoPedido(
   id: string,
   nuevoEstado: EstadoPedido
 ): Promise<Pedido> {
-  const cabeceraActual = await buscarPedidoCabeceraPorId(id);
-  if (!cabeceraActual) {
-    throw new ErrorReglaNegocio('Pedido no encontrado', 404);
-  }
+  const cabeceraActual = asegurarCabecera(await buscarPedidoCabeceraPorId(id));
 
   const permitidos = TRANSICIONES_VALIDAS[cabeceraActual.estado];
   if (!permitidos.includes(nuevoEstado)) {
     throw new ErrorReglaNegocio('Transición de estado no permitida', 409);
   }
 
-  const cabeceraActualizada = await actualizarEstadoPedidoEnDB(id, nuevoEstado);
-  if (!cabeceraActualizada) {
-    throw new ErrorReglaNegocio('Pedido no encontrado', 404);
-  }
-
-  const items = await buscarItemsPorPedidoId(id);
-  return mapearPedido(cabeceraActualizada, items);
+  const cabeceraActualizada = asegurarCabecera(
+    await actualizarEstadoPedidoEnDB(id, nuevoEstado)
+  );
+  return armarPedidoCompleto(cabeceraActualizada);
 }
