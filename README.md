@@ -19,9 +19,15 @@ Plataforma web para la gestión de productos y pedidos de cooperativas regionale
    ```env
    PORT=3001
    DATABASE_URL=postgresql://usuario:password@localhost:5432/feria_andina
+   JWT_SECRET=tu_secreto_seguro_de_al_menos_16_caracteres
    ```
 
-3. Instalar dependencias del frontend (`web/`):
+3. Inicializar el esquema de PostgreSQL y los datos de prueba (`api/`):
+   ```bash
+   npm run seed
+   ```
+
+4. Instalar dependencias del frontend (`web/`):
    ```bash
    cd ../web
    npm install
@@ -40,6 +46,10 @@ Plataforma web para la gestión de productos y pedidos de cooperativas regionale
   npm run build
   npm start
   ```
+- Inicializar tablas y datos de prueba:
+  ```bash
+  npm run seed
+  ```
 - Correr tests:
   ```bash
   npm test
@@ -47,6 +57,10 @@ Plataforma web para la gestión de productos y pedidos de cooperativas regionale
 - Revisar estilo y tipos:
   ```bash
   npm run lint
+  ```
+- Verificación completa (`lint` + `test` + `build`):
+  ```bash
+  npm run check
   ```
 
 ### Frontend (`web/`)
@@ -66,4 +80,8 @@ Plataforma web para la gestión de productos y pedidos de cooperativas regionale
 - Revisar estilo y tipos:
   ```bash
   npm run lint
+  ```
+- Verificación completa (`lint` + `test` + `build`):
+  ```bash
+  npm run check
   ```
