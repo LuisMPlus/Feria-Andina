@@ -4,6 +4,7 @@ import type { EstadoPedido } from '../../../types.js';
 import {
   cambiarEstadoPedido,
   crearPedido,
+  listarPedidos,
   obtenerPedidoPorId,
   type CrearPedidoInput,
 } from '../services/pedido.service.js';
@@ -25,6 +26,26 @@ export async function postPedido(
       items: body.items,
     });
     res.status(201).json(pedido);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Controlador para `GET /api/pedidos`.
+ */
+export async function getPedidos(
+  req: RequestAutenticado,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.usuario) {
+      res.status(401).json({ error: 'No autorizado' });
+      return;
+    }
+    const pedidos = await listarPedidos(req.usuario);
+    res.status(200).json(pedidos);
   } catch (error) {
     next(error);
   }

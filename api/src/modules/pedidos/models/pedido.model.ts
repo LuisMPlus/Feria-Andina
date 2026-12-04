@@ -88,6 +88,36 @@ export async function buscarPedidoCabeceraPorId(
   return rows[0] ?? null;
 }
 
+export async function listarPedidosCabeceraPorCooperativa(
+  cooperativaId: string
+): Promise<PedidoRow[]> {
+  const { rows } = await pool.query<PedidoRow>(
+    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion"
+     FROM pedidos
+     WHERE cooperativa_id = $1
+     ORDER BY fecha_creacion DESC`,
+    [cooperativaId]
+  );
+  return rows;
+}
+
+export async function listarPedidosCabeceraPorComprador(
+  compradorEmail: string
+): Promise<PedidoRow[]> {
+  const { rows } = await pool.query<PedidoRow>(
+    `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
+            fecha_creacion AS "fechaCreacion",
+            fecha_modificacion AS "fechaModificacion"
+     FROM pedidos
+     WHERE comprador_email = $1
+     ORDER BY fecha_creacion DESC`,
+    [compradorEmail]
+  );
+  return rows;
+}
+
 export async function buscarPedidoCabeceraParaActualizar(
   client: PoolClient,
   id: string
