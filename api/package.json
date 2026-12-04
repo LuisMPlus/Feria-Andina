@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "seed": "tsx src/db/seed.ts",
     "test": "vitest run",
-    "lint": "eslint src && tsc --noEmit"
+    "lint": "eslint src && tsc --noEmit",
+    "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "cors": "^2.8.5",
