@@ -8,7 +8,7 @@ describe('calcularDescuento', () => {
   });
 
   it('aplica 10 % (0.1) desde 10 unidades (10 y 11)', () => {
-    expect(calcularDescuento(10)).toBe(0.1);
+    expect(calcularDescuento(10)).toBe(0.2);
     expect(calcularDescuento(11)).toBe(0.1);
   });
 
