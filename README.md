@@ -41,6 +41,8 @@ Plataforma web para la gestión de productos y pedidos de cooperativas regionale
   ```bash
   npm run dev
   ```
+- Documentación interactiva de la API (Scalar / OpenAPI):
+  - `http://localhost:3001/api/docs` (o `http://localhost:<PORT>/api/docs` si configurás otro puerto en `api/.env`)
 - Compilar y ejecutar en producción:
   ```bash
   npm run build
