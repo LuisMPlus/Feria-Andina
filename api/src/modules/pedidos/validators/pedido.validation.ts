@@ -12,6 +12,61 @@ export const ESTADOS_PEDIDO_VALIDOS: readonly EstadoPedido[] = [
   'cancelado',
 ];
 
+export type OrdenPedidos = 'estado' | 'recientes';
+
+export const ORDENES_PEDIDO_VALIDOS: readonly OrdenPedidos[] = [
+  'estado',
+  'recientes',
+];
+
+const FECHA_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Valida que una cadena represente una fecha calendario real en formato `YYYY-MM-DD`.
+ */
+export function esFechaIsoValida(valor: string): boolean {
+  if (!FECHA_ISO_REGEX.test(valor)) {
+    return false;
+  }
+  const [anio, mes, dia] = valor.split('-').map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    fecha.getUTCFullYear() === anio &&
+    fecha.getUTCMonth() === mes - 1 &&
+    fecha.getUTCDate() === dia
+  );
+}
+
+/**
+ * Valida los query params opcionales `fecha` y `orden` para `GET /api/pedidos`.
+ */
+export function validarListarPedidosQuery(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  const { fecha, orden } = req.query;
+
+  if (fecha !== undefined) {
+    if (typeof fecha !== 'string' || !esFechaIsoValida(fecha)) {
+      res.status(400).json({ error: 'Fecha inválida (use YYYY-MM-DD)' });
+      return;
+    }
+  }
+
+  if (orden !== undefined) {
+    if (
+      typeof orden !== 'string' ||
+      !ORDENES_PEDIDO_VALIDOS.includes(orden as OrdenPedidos)
+    ) {
+      res.status(400).json({ error: 'Parámetro orden inválido' });
+      return;
+    }
+  }
+
+  next();
+}
+
 function esRecord(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }

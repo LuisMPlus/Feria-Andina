@@ -35,6 +35,8 @@ vi.mock('../models/pedido.model.js', async (importOriginal) => {
     buscarPedidoCabeceraPorId: vi.fn(),
     buscarPedidoCabeceraParaActualizar: vi.fn(),
     actualizarEstadoPedidoEnDB: vi.fn(),
+    listarPedidosCabeceraPorCooperativa: vi.fn(),
+    listarPedidosCabeceraPorComprador: vi.fn(),
   };
 });
 
@@ -347,6 +349,117 @@ describe('API /api/pedidos', () => {
       expect(await res.json()).toEqual({
         error: 'Stock insuficiente para el producto',
       });
+    });
+  });
+
+  describe('GET /api/pedidos', () => {
+    it('responde 401 si no se envía token JWT', async () => {
+      const res = await fetch(`${baseUrl}/api/pedidos`);
+      expect(res.status).toBe(401);
+    });
+
+    it('responde 400 si el parámetro fecha tiene formato o calendario inválido', async () => {
+      const resFormato = await fetch(`${baseUrl}/api/pedidos?fecha=11-12-2026`, {
+        headers: { Authorization: `Bearer ${tokenCooperativa}` },
+      });
+      expect(resFormato.status).toBe(400);
+      expect(await resFormato.json()).toEqual({
+        error: 'Fecha inválida (use YYYY-MM-DD)',
+      });
+
+      const resInexistente = await fetch(
+        `${baseUrl}/api/pedidos?fecha=2026-02-30`,
+        {
+          headers: { Authorization: `Bearer ${tokenCooperativa}` },
+        }
+      );
+      expect(resInexistente.status).toBe(400);
+      expect(await resInexistente.json()).toEqual({
+        error: 'Fecha inválida (use YYYY-MM-DD)',
+      });
+    });
+
+    it('responde 400 si el parámetro orden es inválido', async () => {
+      const res = await fetch(`${baseUrl}/api/pedidos?orden=alfabetico`, {
+        headers: { Authorization: `Bearer ${tokenCooperativa}` },
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'Parámetro orden inválido' });
+    });
+
+    it('devuelve 200 con los pedidos del día de la cooperativa ordenados por prioridad de estado (pendiente primero)', async () => {
+      const pedidoEntregado = {
+        ...cabeceraEjemplo,
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa1',
+        estado: 'entregado' as EstadoPedido,
+        fechaCreacion: new Date('2026-12-11T09:00:00Z'),
+      };
+      const pedidoPendienteTarde = {
+        ...cabeceraEjemplo,
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa2',
+        estado: 'pendiente' as EstadoPedido,
+        fechaCreacion: new Date('2026-12-11T11:30:00Z'),
+      };
+      const pedidoCancelado = {
+        ...cabeceraEjemplo,
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa3',
+        estado: 'cancelado' as EstadoPedido,
+        fechaCreacion: new Date('2026-12-11T08:00:00Z'),
+      };
+      const pedidoPreparado = {
+        ...cabeceraEjemplo,
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa4',
+        estado: 'preparado' as EstadoPedido,
+        fechaCreacion: new Date('2026-12-11T10:00:00Z'),
+      };
+      const pedidoPendienteTemprano = {
+        ...cabeceraEjemplo,
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa5',
+        estado: 'pendiente' as EstadoPedido,
+        fechaCreacion: new Date('2026-12-11T09:30:00Z'),
+      };
+
+      vi.mocked(
+        pedidoModel.listarPedidosCabeceraPorCooperativa
+      ).mockResolvedValueOnce([
+        pedidoEntregado,
+        pedidoPendienteTarde,
+        pedidoCancelado,
+        pedidoPreparado,
+        pedidoPendienteTemprano,
+      ]);
+      vi.mocked(itemPedidoModel.buscarItemsPorPedidoId).mockResolvedValue([
+        itemEjemplo,
+      ]);
+
+      const res = await fetch(
+        `${baseUrl}/api/pedidos?fecha=2026-12-11&orden=estado`,
+        {
+          headers: { Authorization: `Bearer ${tokenCooperativa}` },
+        }
+      );
+
+      expect(res.status).toBe(200);
+      expect(
+        pedidoModel.listarPedidosCabeceraPorCooperativa
+      ).toHaveBeenCalledWith(COOP_ID, {
+        fecha: '2026-12-11',
+        orden: 'estado',
+      });
+
+      const body = (await res.json()) as Array<{
+        id: string;
+        estado: EstadoPedido;
+      }>;
+      expect(body.map((p) => p.estado)).toEqual([
+        'pendiente',
+        'pendiente',
+        'preparado',
+        'entregado',
+        'cancelado',
+      ]);
+      expect(body[0].id).toBe(pedidoPendienteTemprano.id);
+      expect(body[1].id).toBe(pedidoPendienteTarde.id);
     });
   });
 

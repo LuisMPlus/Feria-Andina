@@ -475,8 +475,26 @@ paths:
     get:
       tags: [Pedidos]
       summary: Listar pedidos del usuario o de la cooperativa autenticada
+      description: Permite a las cooperativas filtrar pedidos por fecha y ordenarlos por prioridad operativa de estado.
       security:
         - bearerAuth: []
+      parameters:
+        - in: query
+          name: fecha
+          required: false
+          schema:
+            type: string
+            format: date
+            example: '2026-12-11'
+          description: Filtra los pedidos creados en la fecha indicada (zona America/Argentina/Buenos_Aires).
+        - in: query
+          name: orden
+          required: false
+          schema:
+            type: string
+            enum: [estado, recientes]
+            default: recientes
+          description: Ordena por prioridad operativa (pendiente, preparado, entregado, cancelado) cuando es 'estado'.
       responses:
         '200':
           description: Lista de pedidos
@@ -486,6 +504,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Pedido'
+        '400':
+          description: Parámetro fecha u orden inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: No autorizado
     post:
