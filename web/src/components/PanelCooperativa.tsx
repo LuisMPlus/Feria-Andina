@@ -4,7 +4,11 @@ import {
   Box,
   Button,
   Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Tab,
   Table,
   TableBody,
@@ -27,7 +31,10 @@ const formateadorPesos = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 2,
 });
 
-const formateadorHora = new Intl.DateTimeFormat('es-AR', {
+const formateadorFechaHora = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 });
@@ -42,12 +49,12 @@ export function obtenerFechaLocalHoy(ahora = new Date()): string {
   return `${anio}-${mes}-${dia}`;
 }
 
-function formatearHoraPedido(fechaIso: string): string {
+function formatearFechaHoraPedido(fechaIso: string): string {
   const fecha = new Date(fechaIso);
   if (Number.isNaN(fecha.getTime())) {
     return '—';
   }
-  return formateadorHora.format(fecha);
+  return formateadorFechaHora.format(fecha);
 }
 
 const COLOR_POR_ESTADO: Record<
@@ -74,6 +81,12 @@ export function PanelCooperativa() {
     'productos'
   );
   const [filtroPedidos, setFiltroPedidos] = useState<'hoy' | 'todos'>('hoy');
+  const [ordenPedidos, setOrdenPedidos] = useState<'estado' | 'recientes'>(
+    'estado'
+  );
+  const [filtroEstado, setFiltroEstado] = useState<'todos' | EstadoPedido>(
+    'todos'
+  );
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [ventas, setVentas] = useState<PanelVentas>({
     porProducto: [],
@@ -91,7 +104,7 @@ export function PanelCooperativa() {
       return;
     }
     void dispatch(cargarCatalogo({ cooperativaId: usuario.cooperativaId }));
-    const paramsPedidos = new URLSearchParams({ orden: 'estado' });
+    const paramsPedidos = new URLSearchParams({ orden: ordenPedidos });
     if (filtroPedidos === 'hoy') {
       paramsPedidos.set('fecha', obtenerFechaLocalHoy());
     }
@@ -107,7 +120,7 @@ export function PanelCooperativa() {
         err instanceof Error ? err.message : 'Error al cargar datos del panel'
       );
     }
-  }, [dispatch, filtroPedidos, token, usuario?.cooperativaId]);
+  }, [dispatch, filtroPedidos, ordenPedidos, token, usuario?.cooperativaId]);
 
   useEffect(() => {
     void recargarDatos();
@@ -331,6 +344,10 @@ export function PanelCooperativa() {
         const cantidadPreparados = pedidos.filter(
           (p) => p.estado === 'preparado'
         ).length;
+        const pedidosVisibles =
+          ordenPedidos === 'estado' && filtroEstado !== 'todos'
+            ? pedidos.filter((p) => p.estado === filtroEstado)
+            : pedidos;
 
         return (
           <Box>
@@ -344,7 +361,14 @@ export function PanelCooperativa() {
                 mb: 2,
               }}
             >
-              <Box sx={{ display: 'flex', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                }}
+              >
                 <Button
                   size="small"
                   variant={filtroPedidos === 'hoy' ? 'contained' : 'outlined'}
@@ -359,6 +383,49 @@ export function PanelCooperativa() {
                 >
                   Todos
                 </Button>
+                <FormControl size="small" sx={{ minWidth: 165 }}>
+                  <InputLabel id="orden-pedidos-label">Ordenar por</InputLabel>
+                  <Select
+                    labelId="orden-pedidos-label"
+                    label="Ordenar por"
+                    value={ordenPedidos}
+                    onChange={(e) => {
+                      const nuevoOrden = e.target.value as
+                        | 'estado'
+                        | 'recientes';
+                      setOrdenPedidos(nuevoOrden);
+                      if (nuevoOrden !== 'estado') {
+                        setFiltroEstado('todos');
+                      }
+                    }}
+                  >
+                    <MenuItem value="estado">Por estado</MenuItem>
+                    <MenuItem value="recientes">Más recientes</MenuItem>
+                  </Select>
+                </FormControl>
+                {ordenPedidos === 'estado' && (
+                  <FormControl size="small" sx={{ minWidth: 165 }}>
+                    <InputLabel id="filtro-estado-pedidos-label">
+                      Estado
+                    </InputLabel>
+                    <Select
+                      labelId="filtro-estado-pedidos-label"
+                      label="Estado"
+                      value={filtroEstado}
+                      onChange={(e) =>
+                        setFiltroEstado(
+                          e.target.value as 'todos' | EstadoPedido
+                        )
+                      }
+                    >
+                      <MenuItem value="todos">Todos los estados</MenuItem>
+                      <MenuItem value="pendiente">Pendiente</MenuItem>
+                      <MenuItem value="preparado">Preparado</MenuItem>
+                      <MenuItem value="entregado">Entregado</MenuItem>
+                      <MenuItem value="cancelado">Cancelado</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
               </Box>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Chip
@@ -374,19 +441,21 @@ export function PanelCooperativa() {
               </Box>
             </Box>
 
-            {pedidos.length === 0 ? (
+            {pedidosVisibles.length === 0 ? (
               <Typography color="text.secondary" sx={{ py: 2 }}>
-                {filtroPedidos === 'hoy'
-                  ? 'No hay pedidos registrados en el día de hoy.'
-                  : 'No hay pedidos registrados.'}
+                {pedidos.length > 0
+                  ? 'No hay pedidos con el estado seleccionado.'
+                  : filtroPedidos === 'hoy'
+                    ? 'No hay pedidos registrados en el día de hoy.'
+                    : 'No hay pedidos registrados.'}
               </Typography>
             ) : (
               <TableContainer>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Pedido</TableCell>
-                      <TableCell>Hora</TableCell>
+                      <TableCell>Creación del pedido</TableCell>
+                      <TableCell>Última modificación</TableCell>
                       <TableCell>Comprador</TableCell>
                       <TableCell>Total</TableCell>
                       <TableCell>Estado</TableCell>
@@ -394,11 +463,13 @@ export function PanelCooperativa() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {pedidos.map((pedido) => (
+                    {pedidosVisibles.map((pedido) => (
                       <TableRow key={pedido.id}>
-                        <TableCell>#{pedido.id.slice(0, 8)}</TableCell>
                         <TableCell>
-                          {formatearHoraPedido(pedido.fechaCreacion)}
+                          {formatearFechaHoraPedido(pedido.fechaCreacion)}
+                        </TableCell>
+                        <TableCell>
+                          {formatearFechaHoraPedido(pedido.fechaModificacion)}
                         </TableCell>
                         <TableCell>{pedido.compradorNombre}</TableCell>
                         <TableCell>

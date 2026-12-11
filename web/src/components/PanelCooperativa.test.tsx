@@ -119,8 +119,73 @@ describe('PanelCooperativa - Pedidos del día ordenados por estado', () => {
     });
 
     const filas = screen.getAllByRole('row');
+    expect(filas[0].textContent).toContain('Creación del pedido');
+    expect(filas[0].textContent).toContain('Última modificación');
+    expect(filas[0].textContent).not.toContain('Pedido');
     expect(filas[1].textContent).toContain('Ana Pendiente');
+    expect(filas[1].textContent).not.toContain('#11111111');
+    expect(filas[1].textContent).toMatch(/11\/12\/2026/);
     expect(filas[2].textContent).toContain('Luis Preparado');
+  });
+
+  it('filtra por estado cuando Ordenar por está en Por estado y oculta el selector al cambiar a Más recientes', async () => {
+    mockFetchRespuestas();
+
+    render(
+      <Provider store={crearStoreCooperativa()}>
+        <PanelCooperativa />
+      </Provider>
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Pedidos/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Ana Pendiente')).toBeDefined();
+      expect(screen.getByText('Luis Preparado')).toBeDefined();
+    });
+
+    const selectorEstado = screen.getByRole('combobox', { name: /^Estado$/i });
+    fireEvent.mouseDown(selectorEstado);
+    fireEvent.click(screen.getByRole('option', { name: 'Preparado' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Luis Preparado')).toBeDefined();
+      expect(screen.queryByText('Ana Pendiente')).toBeNull();
+    });
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Ordenar por/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Más recientes' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: /^Estado$/i })).toBeNull();
+    });
+  });
+
+  it('permite cambiar el ordenamiento entre Por estado y Más recientes', async () => {
+    const fetchSpy = mockFetchRespuestas();
+
+    render(
+      <Provider store={crearStoreCooperativa()}>
+        <PanelCooperativa />
+      </Provider>
+    );
+
+    await waitFor(() => {
+      expect(
+        fetchSpy.mock.calls.some(([url]) => String(url).includes('/pedidos'))
+      ).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /Pedidos/i }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Ordenar por/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Más recientes' }));
+
+    await waitFor(() => {
+      const llamadasRecientes = fetchSpy.mock.calls.filter(([url]) =>
+        String(url).includes('orden=recientes')
+      );
+      expect(llamadasRecientes.length).toBeGreaterThan(0);
+    });
   });
 
   it('permite alternar al listado completo sin filtro de fecha', async () => {
