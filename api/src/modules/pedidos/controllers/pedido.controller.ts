@@ -44,7 +44,16 @@ export async function getPedidos(
       res.status(401).json({ error: 'No autorizado' });
       return;
     }
-    const pedidos = await listarPedidos(req.usuario);
+    const fecha =
+      typeof req.query.fecha === 'string' ? req.query.fecha : undefined;
+    const orden =
+      req.query.orden === 'estado' || req.query.orden === 'recientes'
+        ? req.query.orden
+        : undefined;
+    const pedidos = await listarPedidos(req.usuario, {
+      ...(fecha ? { fecha } : {}),
+      ...(orden ? { orden } : {}),
+    });
     res.status(200).json(pedidos);
   } catch (error) {
     next(error);

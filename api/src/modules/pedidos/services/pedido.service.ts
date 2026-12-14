@@ -25,10 +25,11 @@ import {
   listarPedidosCabeceraPorComprador,
   listarPedidosCabeceraPorCooperativa,
   mapearPedido,
+  type FiltrosListarPedidos,
 } from '../models/pedido.model.js';
 import { prepararItemsYTotal } from '../validators/pedido.reglas.js';
 
-export { ErrorReglaNegocio };
+export { ErrorReglaNegocio, type FiltrosListarPedidos };
 
 export interface CrearItemPedidoInput {
   productoId: string;
@@ -98,17 +99,38 @@ export async function crearPedido(datos: CrearPedidoInput): Promise<Pedido> {
   });
 }
 
+const PRIORIDAD_ESTADO: Readonly<Record<EstadoPedido, number>> = {
+  pendiente: 1,
+  preparado: 2,
+  entregado: 3,
+  cancelado: 4,
+};
+
 /**
  * Lista los pedidos visibles para el usuario autenticado (por cooperativa o comprador).
  */
 export async function listarPedidos(
-  usuario: UsuarioAutenticado
+  usuario: UsuarioAutenticado,
+  filtros: FiltrosListarPedidos = {}
 ): Promise<Pedido[]> {
-  const cabeceras =
-    usuario.rol === 'cooperativa' && usuario.cooperativaId
-      ? await listarPedidosCabeceraPorCooperativa(usuario.cooperativaId)
-      : await listarPedidosCabeceraPorComprador(usuario.email);
+  if (usuario.rol === 'cooperativa' && usuario.cooperativaId) {
+    const cabeceras = await listarPedidosCabeceraPorCooperativa(
+      usuario.cooperativaId,
+      filtros
+    );
+    const cabecerasOrdenadas =
+      filtros.orden === 'estado'
+        ? [...cabeceras].sort(
+            (a, b) =>
+              PRIORIDAD_ESTADO[a.estado] - PRIORIDAD_ESTADO[b.estado] ||
+              a.fechaCreacion.getTime() - b.fechaCreacion.getTime()
+          )
+        : cabeceras;
 
+    return Promise.all(cabecerasOrdenadas.map(armarPedidoCompleto));
+  }
+
+  const cabeceras = await listarPedidosCabeceraPorComprador(usuario.email);
   return Promise.all(cabeceras.map(armarPedidoCompleto));
 }
 

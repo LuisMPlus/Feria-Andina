@@ -4,7 +4,11 @@ import {
   Box,
   Button,
   Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Tab,
   Table,
   TableBody,
@@ -26,6 +30,32 @@ const formateadorPesos = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   minimumFractionDigits: 2,
 });
+
+const formateadorFechaHora = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/**
+ * Devuelve la fecha local actual en formato `YYYY-MM-DD`.
+ */
+export function obtenerFechaLocalHoy(ahora = new Date()): string {
+  const anio = ahora.getFullYear();
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+  const dia = String(ahora.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+function formatearFechaHoraPedido(fechaIso: string): string {
+  const fecha = new Date(fechaIso);
+  if (Number.isNaN(fecha.getTime())) {
+    return '—';
+  }
+  return formateadorFechaHora.format(fecha);
+}
 
 const COLOR_POR_ESTADO: Record<
   EstadoPedido,
@@ -50,6 +80,13 @@ export function PanelCooperativa() {
   const [tab, setTab] = useState<'productos' | 'pedidos' | 'ventas'>(
     'productos'
   );
+  const [filtroPedidos, setFiltroPedidos] = useState<'hoy' | 'todos'>('hoy');
+  const [ordenPedidos, setOrdenPedidos] = useState<'estado' | 'recientes'>(
+    'estado'
+  );
+  const [filtroEstado, setFiltroEstado] = useState<'todos' | EstadoPedido>(
+    'todos'
+  );
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [ventas, setVentas] = useState<PanelVentas>({
     porProducto: [],
@@ -67,9 +104,13 @@ export function PanelCooperativa() {
       return;
     }
     void dispatch(cargarCatalogo({ cooperativaId: usuario.cooperativaId }));
+    const paramsPedidos = new URLSearchParams({ orden: ordenPedidos });
+    if (filtroPedidos === 'hoy') {
+      paramsPedidos.set('fecha', obtenerFechaLocalHoy());
+    }
     try {
       const [listaPedidos, resumenVentas] = await Promise.all([
-        obtenerJson<Pedido[]>('/pedidos', token),
+        obtenerJson<Pedido[]>(`/pedidos?${paramsPedidos.toString()}`, token),
         obtenerJson<PanelVentas>('/ventas', token),
       ]);
       setPedidos(listaPedidos);
@@ -79,7 +120,7 @@ export function PanelCooperativa() {
         err instanceof Error ? err.message : 'Error al cargar datos del panel'
       );
     }
-  }, [dispatch, token, usuario?.cooperativaId]);
+  }, [dispatch, filtroPedidos, ordenPedidos, token, usuario?.cooperativaId]);
 
   useEffect(() => {
     void recargarDatos();
@@ -296,85 +337,217 @@ export function PanelCooperativa() {
         </Box>
       )}
 
-      {tab === 'pedidos' && (
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Pedido</TableCell>
-                <TableCell>Comprador</TableCell>
-                <TableCell>Total</TableCell>
-                <TableCell>Estado</TableCell>
-                <TableCell align="right">Cambiar estado</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {pedidos.map((pedido) => (
-                <TableRow key={pedido.id}>
-                  <TableCell>#{pedido.id.slice(0, 8)}</TableCell>
-                  <TableCell>{pedido.compradorNombre}</TableCell>
-                  <TableCell>{formateadorPesos.format(pedido.total)}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={pedido.estado}
-                      color={COLOR_POR_ESTADO[pedido.estado]}
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell align="right">
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        gap: 0.5,
-                        justifyContent: 'flex-end',
-                        flexWrap: 'wrap',
-                      }}
+      {tab === 'pedidos' && (() => {
+        const cantidadPendientes = pedidos.filter(
+          (p) => p.estado === 'pendiente'
+        ).length;
+        const cantidadPreparados = pedidos.filter(
+          (p) => p.estado === 'preparado'
+        ).length;
+        const pedidosVisibles =
+          ordenPedidos === 'estado' && filtroEstado !== 'todos'
+            ? pedidos.filter((p) => p.estado === filtroEstado)
+            : pedidos;
+
+        return (
+          <Box>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 1.5,
+                mb: 2,
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                }}
+              >
+                <Button
+                  size="small"
+                  variant={filtroPedidos === 'hoy' ? 'contained' : 'outlined'}
+                  onClick={() => setFiltroPedidos('hoy')}
+                >
+                  Pedidos de hoy
+                </Button>
+                <Button
+                  size="small"
+                  variant={filtroPedidos === 'todos' ? 'contained' : 'outlined'}
+                  onClick={() => setFiltroPedidos('todos')}
+                >
+                  Todos
+                </Button>
+                <FormControl size="small" sx={{ minWidth: 165 }}>
+                  <InputLabel id="orden-pedidos-label">Ordenar por</InputLabel>
+                  <Select
+                    labelId="orden-pedidos-label"
+                    label="Ordenar por"
+                    value={ordenPedidos}
+                    onChange={(e) => {
+                      const nuevoOrden = e.target.value as
+                        | 'estado'
+                        | 'recientes';
+                      setOrdenPedidos(nuevoOrden);
+                      if (nuevoOrden !== 'estado') {
+                        setFiltroEstado('todos');
+                      }
+                    }}
+                  >
+                    <MenuItem value="estado">Por estado</MenuItem>
+                    <MenuItem value="recientes">Más recientes</MenuItem>
+                  </Select>
+                </FormControl>
+                {ordenPedidos === 'estado' && (
+                  <FormControl size="small" sx={{ minWidth: 165 }}>
+                    <InputLabel id="filtro-estado-pedidos-label">
+                      Estado
+                    </InputLabel>
+                    <Select
+                      labelId="filtro-estado-pedidos-label"
+                      label="Estado"
+                      value={filtroEstado}
+                      onChange={(e) =>
+                        setFiltroEstado(
+                          e.target.value as 'todos' | EstadoPedido
+                        )
+                      }
                     >
-                      {pedido.estado === 'pendiente' && (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="info"
-                          onClick={() =>
-                            void handleCambiarEstado(pedido.id, 'preparado')
-                          }
-                        >
-                          Preparado
-                        </Button>
-                      )}
-                      {pedido.estado === 'preparado' && (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="success"
-                          onClick={() =>
-                            void handleCambiarEstado(pedido.id, 'entregado')
-                          }
-                        >
-                          Entregado
-                        </Button>
-                      )}
-                      {(pedido.estado === 'pendiente' ||
-                        pedido.estado === 'preparado') && (
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="error"
-                          onClick={() =>
-                            void handleCambiarEstado(pedido.id, 'cancelado')
-                          }
-                        >
-                          Cancelar
-                        </Button>
-                      )}
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+                      <MenuItem value="todos">Todos los estados</MenuItem>
+                      <MenuItem value="pendiente">Pendiente</MenuItem>
+                      <MenuItem value="preparado">Preparado</MenuItem>
+                      <MenuItem value="entregado">Entregado</MenuItem>
+                      <MenuItem value="cancelado">Cancelado</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Chip
+                  size="small"
+                  color="warning"
+                  label={`Pendientes: ${cantidadPendientes}`}
+                />
+                <Chip
+                  size="small"
+                  color="info"
+                  label={`Preparados: ${cantidadPreparados}`}
+                />
+              </Box>
+            </Box>
+
+            {pedidosVisibles.length === 0 ? (
+              <Typography color="text.secondary" sx={{ py: 2 }}>
+                {pedidos.length > 0
+                  ? 'No hay pedidos con el estado seleccionado.'
+                  : filtroPedidos === 'hoy'
+                    ? 'No hay pedidos registrados en el día de hoy.'
+                    : 'No hay pedidos registrados.'}
+              </Typography>
+            ) : (
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Creación del pedido</TableCell>
+                      <TableCell>Última modificación</TableCell>
+                      <TableCell>Comprador</TableCell>
+                      <TableCell>Total</TableCell>
+                      <TableCell>Estado</TableCell>
+                      <TableCell align="right">Cambiar estado</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {pedidosVisibles.map((pedido) => (
+                      <TableRow key={pedido.id}>
+                        <TableCell>
+                          {formatearFechaHoraPedido(pedido.fechaCreacion)}
+                        </TableCell>
+                        <TableCell>
+                          {formatearFechaHoraPedido(pedido.fechaModificacion)}
+                        </TableCell>
+                        <TableCell>{pedido.compradorNombre}</TableCell>
+                        <TableCell>
+                          {formateadorPesos.format(pedido.total)}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={pedido.estado}
+                            color={COLOR_POR_ESTADO[pedido.estado]}
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              gap: 0.5,
+                              justifyContent: 'flex-end',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            {pedido.estado === 'pendiente' && (
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="info"
+                                onClick={() =>
+                                  void handleCambiarEstado(
+                                    pedido.id,
+                                    'preparado'
+                                  )
+                                }
+                              >
+                                Preparado
+                              </Button>
+                            )}
+                            {pedido.estado === 'preparado' && (
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                onClick={() =>
+                                  void handleCambiarEstado(
+                                    pedido.id,
+                                    'entregado'
+                                  )
+                                }
+                              >
+                                Entregado
+                              </Button>
+                            )}
+                            {(pedido.estado === 'pendiente' ||
+                              pedido.estado === 'preparado') && (
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="error"
+                                onClick={() =>
+                                  void handleCambiarEstado(
+                                    pedido.id,
+                                    'cancelado'
+                                  )
+                                }
+                              >
+                                Cancelar
+                              </Button>
+                            )}
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
+        );
+      })()}
 
       {tab === 'ventas' && (
         <Box

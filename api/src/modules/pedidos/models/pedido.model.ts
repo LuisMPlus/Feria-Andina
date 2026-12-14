@@ -88,17 +88,44 @@ export async function buscarPedidoCabeceraPorId(
   return rows[0] ?? null;
 }
 
+export interface FiltrosListarPedidos {
+  fecha?: string;
+  orden?: 'estado' | 'recientes';
+}
+
 export async function listarPedidosCabeceraPorCooperativa(
-  cooperativaId: string
+  cooperativaId: string,
+  filtros: FiltrosListarPedidos = {}
 ): Promise<PedidoRow[]> {
+  const condiciones = ['cooperativa_id = $1'];
+  const valores: unknown[] = [cooperativaId];
+
+  if (filtros.fecha) {
+    valores.push(filtros.fecha);
+    condiciones.push(
+      `(fecha_creacion AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = $${valores.length}::date`
+    );
+  }
+
+  const orderBy =
+    filtros.orden === 'estado'
+      ? `CASE estado
+           WHEN 'pendiente' THEN 1
+           WHEN 'preparado' THEN 2
+           WHEN 'entregado' THEN 3
+           ELSE 4
+         END ASC,
+         fecha_creacion ASC`
+      : 'fecha_creacion DESC';
+
   const { rows } = await pool.query<PedidoRow>(
     `SELECT id, cooperativa_id, comprador_nombre, comprador_email, estado, total,
             fecha_creacion AS "fechaCreacion",
             fecha_modificacion AS "fechaModificacion"
      FROM pedidos
-     WHERE cooperativa_id = $1
-     ORDER BY fecha_creacion DESC`,
-    [cooperativaId]
+     WHERE ${condiciones.join(' AND ')}
+     ORDER BY ${orderBy}`,
+    valores
   );
   return rows;
 }
